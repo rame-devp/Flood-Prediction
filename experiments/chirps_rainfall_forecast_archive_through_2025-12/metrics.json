@@ -1,0 +1,71 @@
+{
+  "model": "RandomForestRegressor",
+  "target": "next-month CHIRPS precipitation (mm)",
+  "sites": [
+    "Ampara Town",
+    "Batticaloa Town",
+    "Kalmunai",
+    "Kattankudy",
+    "Kinniya",
+    "Trincomalee Town"
+  ],
+  "lags": 12,
+  "temporal_holdout": {
+    "train_start": "2016-01",
+    "train_end": "2022-12",
+    "test_start": "2023-01",
+    "test_end": "2025-12",
+    "model_mae_mm": 84.04,
+    "model_rmse_mm": 122.822,
+    "seasonal_naive_lag12_mae_mm": 77.378,
+    "seasonal_naive_lag12_rmse_mm": 108.91,
+    "training_samples": 504,
+    "test_samples": 216
+  },
+  "forecast_data_through": "2025-12",
+  "forecast_month": "2026-01",
+  "forecast_values": [
+    {
+      "site": "Ampara Town",
+      "forecast_month": "2026-01",
+      "last_observed_month": "2025-12",
+      "forecast_rainfall_mm": 243.2346934635072
+    },
+    {
+      "site": "Batticaloa Town",
+      "forecast_month": "2026-01",
+      "last_observed_month": "2025-12",
+      "forecast_rainfall_mm": 221.06130679639182
+    },
+    {
+      "site": "Kalmunai",
+      "forecast_month": "2026-01",
+      "last_observed_month": "2025-12",
+      "forecast_rainfall_mm": 203.77286035011932
+    },
+    {
+      "site": "Kattankudy",
+      "forecast_month": "2026-01",
+      "last_observed_month": "2025-12",
+      "forecast_rainfall_mm": 206.79715383929295
+    },
+    {
+      "site": "Kinniya",
+      "forecast_month": "2026-01",
+      "last_observed_month": "2025-12",
+      "forecast_rainfall_mm": 178.13046215854627
+    },
+    {
+      "site": "Trincomalee Town",
+      "forecast_month": "2026-01",
+      "last_observed_month": "2025-12",
+      "forecast_rainfall_mm": 169.83417164558333
+    }
+  ],
+  "limitations": [
+    "CHIRPS monthly archive ends at 2025-12; the resulting next-month forecast is 2026-01, not current 2026 rainfall.",
+    "Backtest holds out future months but reuses the same six town locations; it does not establish geographic transfer.",
+    "This predicts gridded rainfall, not flood occurrence or severity.",
+    "This forecast artifact is isolated from the active FloodGuard flood classifier."
+  ]
+}

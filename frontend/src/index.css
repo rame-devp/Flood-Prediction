@@ -1,0 +1,336 @@
+/* =====================================================================
+   FloodGuard "Storm gate" theme - colours taken from public/media/storm.mp4
+   Storm black #0a0b10 · Cloud slate #2a2f3a · Lightning lilac #c9a7e8
+   Horizon gold #e8d9b0 · Flood steel #5f7a8f
+
+   The token names (navy, ink, muted, panel, teal ...) are kept from the
+   previous ocean theme so every component re-colours from this one file:
+     navy  -> headings (light)      ink   -> body text (light)
+     muted -> secondary text        panel -> faint glass fill
+     teal  -> the lilac accent
+   ===================================================================== */
+@import "tailwindcss";
+@import "@fontsource/instrument-serif/400.css";
+@import "@fontsource/instrument-serif/400-italic.css";
+@import "@fontsource-variable/inter";
+
+@theme {
+  --color-storm: #0a0b10;
+  --color-storm-2: #11131a;
+  --color-slate-cloud: #2a2f3a;
+  --color-lilac: #c9a7e8;
+  --color-lilac-bright: #e4d2fb;
+  --color-horizon: #e8d9b0;
+  --color-steel: #5f7a8f;
+
+  --color-navy: #f1edf8;
+  --color-navy-deep: #06070a;
+  --color-ink: #d9d6e3;
+  --color-muted: #9a9cad;
+  --color-teal: #c9a7e8;
+  --color-teal-dark: #b18ddc;
+  --color-panel: rgba(255, 255, 255, 0.05);
+  --color-map-border: rgba(255, 255, 255, 0.1);
+  --color-map-land: #12141b;
+  --color-cta-start: #c9a7e8;
+  --color-cta-end: #e4d2fb;
+  --color-sky: #8fb4d9;
+  --color-aqua: #e4d2fb;
+  --color-alert-urgent: #ef7b82;
+  --color-alert-advisory: #c9a7e8;
+  --color-alert-info: #8fb4d9;
+  --color-risk-low: #7fd1b0;
+  --color-risk-medium: #e8c66a;
+  --color-risk-high: #f0975a;
+  --color-risk-critical: #ef6b73;
+  --color-good: #7fd1b0;
+  --color-alert-urgent-ink: #f3a3a8;
+  --color-warn: #ecd08a;
+  --color-warn-soft: rgba(232, 198, 106, 0.1);
+  --color-danger: #f3a3a8;
+  --color-danger-soft: rgba(239, 107, 115, 0.12);
+
+  --radius-card: 18px;
+  --radius-glass: 20px;
+  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 18px 40px rgba(0, 0, 0, 0.35);
+  --shadow-glass: 0 24px 60px rgba(0, 0, 0, 0.45);
+
+  --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-display: "Instrument Serif", "Iowan Old Style", Georgia, "Times New Roman", serif;
+}
+
+@layer base {
+  html { scroll-behavior: smooth; background: var(--color-storm); }
+
+  body {
+    font-family: var(--font-sans);
+    color: var(--color-ink);
+    background: var(--color-storm);
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+  }
+
+  /* Faint storm light behind the content sections */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(1200px 600px at 85% -10%, rgba(201, 167, 232, 0.08), transparent 60%),
+      radial-gradient(900px 500px at 0% 110%, rgba(95, 122, 143, 0.12), transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  #root { position: relative; z-index: 1; }
+
+  /* Keep anchored sections clear of the sticky navbar */
+  [id] { scroll-margin-top: 88px; }
+
+  h1, h2 { letter-spacing: -0.01em; }
+  h2.text-2xl, h2.text-3xl { font-family: var(--font-display); font-weight: 400; font-size: 2.1rem; line-height: 1.1; }
+
+  ::selection { background: rgba(201, 167, 232, 0.35); color: #fff; }
+
+  select, input, textarea { color-scheme: dark; }
+  option { background: #15171f; color: #e7e4ef; }
+
+  :focus-visible {
+    outline: 2px solid var(--color-lilac);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+.font-display { font-family: var(--font-display); font-weight: 400; }
+
+.glass {
+  background: rgba(14, 16, 22, 0.62);
+  backdrop-filter: blur(18px) saturate(1.2);
+  -webkit-backdrop-filter: blur(18px) saturate(1.2);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 20px;
+}
+
+.glass-card {
+  background: rgba(12, 13, 19, 0.55);
+  backdrop-filter: blur(20px) saturate(1.2);
+  -webkit-backdrop-filter: blur(20px) saturate(1.2);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 24px;
+  box-shadow: var(--shadow-glass);
+}
+
+.card {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.02));
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.field {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--color-ink);
+}
+.field:focus { border-color: var(--color-lilac); outline: none; }
+
+.pill-button {
+  background: var(--color-lilac);
+  color: #17121f;
+  font-weight: 600;
+  border-radius: 999px;
+  transition: background 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+  box-shadow: 0 0 0 0 rgba(201, 167, 232, 0);
+}
+.pill-button:hover {
+  background: var(--color-lilac-bright);
+  box-shadow: 0 0 28px 2px rgba(201, 167, 232, 0.35);
+}
+
+.ghost-button {
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  color: #f1edf8;
+  border-radius: 999px;
+  font-weight: 600;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+.ghost-button:hover { background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.5); }
+
+.eyebrow {
+  font-size: 11px;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--color-lilac);
+  font-weight: 600;
+}
+
+.sparkline-up { stroke: var(--color-alert-urgent); }
+.sparkline-flat { stroke: var(--color-lilac); }
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+}
+
+/* ------------------------------------------------------------------
+   Storm gate hero
+   ------------------------------------------------------------------ */
+.storm-gate {
+  position: relative;
+  /* Fill the screen below the notice bar */
+  min-height: calc(100svh - 32px);
+  overflow: hidden;
+  isolation: isolate;
+  background: #06070a url("/media/storm-poster.jpg") center 70% / cover no-repeat;
+}
+.storm-stage {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  transform-origin: 50% 70%;
+  will-change: transform, filter;
+}
+.storm-stage video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 72%;
+}
+/* Darken the edges and the bottom so text stays readable */
+.storm-shade {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(120% 90% at 50% 40%, transparent 35%, rgba(5, 6, 9, 0.75) 100%),
+    linear-gradient(180deg, rgba(5, 6, 9, 0.55) 0%, rgba(5, 6, 9, 0.1) 30%, rgba(5, 6, 9, 0.35) 70%, var(--color-storm) 100%);
+  pointer-events: none;
+}
+/* Film grain hides the upscaling softness of the 720px source */
+.storm-grain {
+  position: absolute;
+  inset: -50%;
+  z-index: -1;
+  opacity: 0.09;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation: grain 0.9s steps(4) infinite;
+}
+@keyframes grain {
+  0% { transform: translate(0, 0); }
+  25% { transform: translate(-3%, 2%); }
+  50% { transform: translate(2%, -3%); }
+  75% { transform: translate(-1%, 3%); }
+  100% { transform: translate(0, 0); }
+}
+/* Lightning flash: a lilac-white wash, strength set per strike */
+.storm-flash {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(80% 70% at 50% 35%, rgba(236, 225, 255, 0.55), rgba(201, 167, 232, 0.12) 60%, transparent 80%);
+  mix-blend-mode: screen;
+}
+.storm-flash.strike { animation: strike 0.42s ease-out; }
+@keyframes strike {
+  0% { opacity: 0; }
+  12% { opacity: var(--strike, 0.6); }
+  30% { opacity: calc(var(--strike, 0.6) * 0.35); }
+  45% { opacity: calc(var(--strike, 0.6) * 0.8); }
+  100% { opacity: 0; }
+}
+.storm-title { text-shadow: 0 2px 30px rgba(0, 0, 0, 0.45); transition: text-shadow 0.4s ease; }
+.storm-title.strike { animation: title-strike 0.5s ease-out; }
+@keyframes title-strike {
+  0% { text-shadow: 0 2px 30px rgba(0, 0, 0, 0.45); }
+  15% { text-shadow: 0 0 22px rgba(236, 225, 255, 0.95), 0 0 70px rgba(201, 167, 232, 0.8); color: #fff; }
+  100% { text-shadow: 0 2px 30px rgba(0, 0, 0, 0.45); }
+}
+.scroll-cue span {
+  display: block;
+  width: 1px;
+  height: 42px;
+  margin: 0 auto;
+  background: linear-gradient(180deg, transparent, rgba(241, 237, 248, 0.9));
+  animation: cue 2.2s ease-in-out infinite;
+  transform-origin: top;
+}
+@keyframes cue {
+  0% { transform: scaleY(0); opacity: 0; }
+  40% { transform: scaleY(1); opacity: 1; }
+  100% { transform: scaleY(1) translateY(20px); opacity: 0; }
+}
+
+/* ------------------------------------------------------------------
+   Flood story chart
+   ------------------------------------------------------------------ */
+.draw-line { stroke-dasharray: var(--len, 2000); stroke-dashoffset: var(--len, 2000); }
+.in-view .draw-line { animation: draw 2.4s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.in-view .draw-line.late { animation-delay: 0.6s; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+.rain-bar { transform: scaleY(0); transform-origin: top; transform-box: fill-box; }
+.in-view .rain-bar { animation: rain-in 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+@keyframes rain-in { to { transform: scaleY(1); } }
+
+/* OpenStreetMap tiles recoloured to match the storm theme */
+.storm-tiles { filter: invert(1) hue-rotate(200deg) brightness(0.82) contrast(0.92) saturate(0.6); }
+
+.leaflet-container {
+  border-radius: 16px;
+  font-family: var(--font-sans);
+  background: #0e1016;
+}
+.leaflet-control-attribution {
+  background: rgba(10, 11, 16, 0.8) !important;
+  color: #9a9cad !important;
+}
+.leaflet-control-attribution a { color: #c9a7e8 !important; }
+.leaflet-popup-content-wrapper, .leaflet-popup-tip { background: #15171f; color: #e7e4ef; }
+.leaflet-bar a { background: #15171f; color: #e7e4ef; border-color: rgba(255,255,255,.1); }
+
+/* ------------------------------------------------------------------
+   Motion: entrance + scroll-reveal helpers
+   ------------------------------------------------------------------ */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes popIn {
+  from { opacity: 0; transform: scale(0.92); }
+  to { opacity: 1; transform: scale(1); }
+}
+.animate-fade-up { animation: fadeUp 0.9s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.animate-fade-in { animation: fadeIn 0.8s ease-out both; }
+.animate-pop-in { animation: popIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.delay-100 { animation-delay: 100ms; }
+.delay-200 { animation-delay: 200ms; }
+.delay-300 { animation-delay: 300ms; }
+.delay-400 { animation-delay: 400ms; }
+.delay-500 { animation-delay: 500ms; }
+.delay-700 { animation-delay: 700ms; }
+.delay-1000 { animation-delay: 1000ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  .storm-grain, .scroll-cue span { animation: none; }
+  .draw-line { stroke-dashoffset: 0; }
+  .rain-bar { transform: none; }
+}

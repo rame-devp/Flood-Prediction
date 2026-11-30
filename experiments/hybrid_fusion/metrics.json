@@ -1,0 +1,313 @@
+{
+  "status": "hybrid fusion pipeline demonstrated on SYNTHETIC labels + REAL rainfall/discharge",
+  "rows": {
+    "joined": 3022,
+    "dropped_missing_temporal": 0,
+    "train": 2115,
+    "test": 907
+  },
+  "join": "district main town + generation_date (not a real flood-event date)",
+  "meta_model": "LogisticRegression (multinomial, balanced class weights, standardised inputs)",
+  "features": {
+    "spatial": [
+      "spatial_p_medium",
+      "spatial_p_high"
+    ],
+    "temporal": [
+      "forecast_rainfall_mm_3d",
+      "forecast_discharge_m3s_3d",
+      "observed_rain_7d_mm",
+      "observed_rain_30d_mm",
+      "discharge_m3s"
+    ],
+    "interaction": "spatial_flood_x_forecast_rain"
+  },
+  "results": {
+    "Spatial only (LightGBM)": {
+      "accuracy": 0.8666,
+      "f1_macro": 0.5443,
+      "precision_macro": 0.5111,
+      "recall_macro": 0.608,
+      "kappa": 0.396,
+      "auc_ovr_macro": 0.9103,
+      "csi_flood": 0.3774,
+      "brier_multiclass": 0.1772,
+      "expected_calibration_error": 0.0342,
+      "confusion_matrix": [
+        [
+          748,
+          34,
+          42
+        ],
+        [
+          10,
+          18,
+          14
+        ],
+        [
+          13,
+          8,
+          20
+        ]
+      ],
+      "per_class": {
+        "Low": {
+          "precision": 0.9701686121919585,
+          "recall": 0.9077669902912622,
+          "f1-score": 0.9379310344827586,
+          "support": 824.0
+        },
+        "Medium": {
+          "precision": 0.3,
+          "recall": 0.42857142857142855,
+          "f1-score": 0.35294117647058826,
+          "support": 42.0
+        },
+        "High": {
+          "precision": 0.2631578947368421,
+          "recall": 0.4878048780487805,
+          "f1-score": 0.3418803418803419,
+          "support": 41.0
+        },
+        "accuracy": 0.8665931642778391,
+        "macro avg": {
+          "precision": 0.5111088356429335,
+          "recall": 0.6080477656371571,
+          "f1-score": 0.5442508509445628,
+          "support": 907.0
+        },
+        "weighted avg": {
+          "precision": 0.9071757553807986,
+          "recall": 0.8665931642778391,
+          "f1-score": 0.883898341612626,
+          "support": 907.0
+        }
+      }
+    },
+    "Meta-model, spatial inputs only": {
+      "accuracy": 0.817,
+      "f1_macro": 0.4692,
+      "precision_macro": 0.4456,
+      "recall_macro": 0.5601,
+      "kappa": 0.3301,
+      "auc_ovr_macro": 0.9142,
+      "csi_flood": 0.37,
+      "brier_multiclass": 0.2699,
+      "expected_calibration_error": 0.1859,
+      "confusion_matrix": [
+        [
+          707,
+          60,
+          57
+        ],
+        [
+          5,
+          12,
+          25
+        ],
+        [
+          4,
+          15,
+          22
+        ]
+      ],
+      "per_class": {
+        "Low": {
+          "precision": 0.9874301675977654,
+          "recall": 0.8580097087378641,
+          "f1-score": 0.9181818181818182,
+          "support": 824.0
+        },
+        "Medium": {
+          "precision": 0.13793103448275862,
+          "recall": 0.2857142857142857,
+          "f1-score": 0.18604651162790697,
+          "support": 42.0
+        },
+        "High": {
+          "precision": 0.21153846153846154,
+          "recall": 0.5365853658536586,
+          "f1-score": 0.30344827586206896,
+          "support": 41.0
+        },
+        "accuracy": 0.8169790518191842,
+        "macro avg": {
+          "precision": 0.4456332212063285,
+          "recall": 0.5601031201019361,
+          "f1-score": 0.4692255352239314,
+          "support": 907.0
+        },
+        "weighted avg": {
+          "precision": 0.9130194470473113,
+          "recall": 0.8169790518191842,
+          "f1-score": 0.8564907949068745,
+          "support": 907.0
+        }
+      }
+    },
+    "Temporal only (Bi-LSTM features + LR)": {
+      "accuracy": 0.3109,
+      "f1_macro": 0.1996,
+      "precision_macro": 0.3282,
+      "recall_macro": 0.2964,
+      "kappa": -0.0074,
+      "auc_ovr_macro": 0.4636,
+      "csi_flood": 0.0878,
+      "brier_multiclass": 0.6667,
+      "expected_calibration_error": 0.0589,
+      "confusion_matrix": [
+        [
+          258,
+          367,
+          199
+        ],
+        [
+          12,
+          16,
+          14
+        ],
+        [
+          14,
+          19,
+          8
+        ]
+      ],
+      "per_class": {
+        "Low": {
+          "precision": 0.9084507042253521,
+          "recall": 0.3131067961165049,
+          "f1-score": 0.4657039711191336,
+          "support": 824.0
+        },
+        "Medium": {
+          "precision": 0.03980099502487562,
+          "recall": 0.38095238095238093,
+          "f1-score": 0.07207207207207207,
+          "support": 42.0
+        },
+        "High": {
+          "precision": 0.03619909502262444,
+          "recall": 0.1951219512195122,
+          "f1-score": 0.061068702290076333,
+          "support": 41.0
+        },
+        "accuracy": 0.31091510474090406,
+        "macro avg": {
+          "precision": 0.3281502647576174,
+          "recall": 0.29639370942946597,
+          "f1-score": 0.19961491516042731,
+          "support": 907.0
+        },
+        "weighted avg": {
+          "precision": 0.828797337341414,
+          "recall": 0.31091510474090406,
+          "f1-score": 0.4291851334322891,
+          "support": 907.0
+        }
+      }
+    },
+    "Hybrid (stacking LR meta-model)": {
+      "accuracy": 0.8192,
+      "f1_macro": 0.4762,
+      "precision_macro": 0.4508,
+      "recall_macro": 0.5684,
+      "kappa": 0.3358,
+      "auc_ovr_macro": 0.8998,
+      "csi_flood": 0.3719,
+      "brier_multiclass": 0.2755,
+      "expected_calibration_error": 0.1547,
+      "confusion_matrix": [
+        [
+          708,
+          63,
+          53
+        ],
+        [
+          5,
+          13,
+          24
+        ],
+        [
+          4,
+          15,
+          22
+        ]
+      ],
+      "per_class": {
+        "Low": {
+          "precision": 0.9874476987447699,
+          "recall": 0.8592233009708737,
+          "f1-score": 0.9188838416612589,
+          "support": 824.0
+        },
+        "Medium": {
+          "precision": 0.14285714285714285,
+          "recall": 0.30952380952380953,
+          "f1-score": 0.19548872180451127,
+          "support": 42.0
+        },
+        "High": {
+          "precision": 0.2222222222222222,
+          "recall": 0.5365853658536586,
+          "f1-score": 0.3142857142857143,
+          "support": 41.0
+        },
+        "accuracy": 0.8191841234840133,
+        "macro avg": {
+          "precision": 0.45084235460804506,
+          "recall": 0.5684441587827807,
+          "f1-score": 0.4762194259171615,
+          "support": 907.0
+        },
+        "weighted avg": {
+          "precision": 0.9137464331607513,
+          "recall": 0.8191841234840133,
+          "f1-score": 0.8580557068692184,
+          "support": 907.0
+        }
+      }
+    }
+  },
+  "hybrid_minus_spatial_f1_macro": -0.0681,
+  "hybrid_minus_meta_spatial_only_f1_macro": 0.007,
+  "shap_ranking": [
+    {
+      "feature": "spatial_p_high",
+      "mean_abs_shap": 0.3655
+    },
+    {
+      "feature": "spatial_p_medium",
+      "mean_abs_shap": 0.3387
+    },
+    {
+      "feature": "discharge_m3s",
+      "mean_abs_shap": 0.3129
+    },
+    {
+      "feature": "forecast_discharge_m3s_3d",
+      "mean_abs_shap": 0.3088
+    },
+    {
+      "feature": "observed_rain_30d_mm",
+      "mean_abs_shap": 0.1064
+    },
+    {
+      "feature": "observed_rain_7d_mm",
+      "mean_abs_shap": 0.1036
+    },
+    {
+      "feature": "forecast_rainfall_mm_3d",
+      "mean_abs_shap": 0.0616
+    },
+    {
+      "feature": "spatial_flood_x_forecast_rain",
+      "mean_abs_shap": 0.0284
+    }
+  ],
+  "kurugama_2024_reference": {
+    "f1": 0.907,
+    "auc": 0.97,
+    "kappa": 0.813
+  },
+  "interpretation": "Hybrid macro-F1 0.476 vs spatial-only 0.544. Most of the gap comes from the balanced-weight meta-model itself (spatial inputs only: 0.469); adding the temporal inputs changes macro-F1 by +0.007. The synthetic labels were not generated from real rainfall on real dates, so the temporal branch cannot add skill here. A real gain can only be tested with a verified flood-event inventory."
+}

@@ -1,0 +1,56 @@
+{
+  "placeholder": true,
+  "status": "PLACEHOLDER - team to confirm",
+  "note": "Replace with Disaster Management Centre verified shelters",
+  "how_distances_are_computed": "Haversine distance in kilometres from the selected town to the shelter's coordinates. Shelter coordinates are placeholders set to the approved district town coordinates from the project brief; distances are computed, never invented, but the shelter locations themselves are not real evacuation centres.",
+  "shelters": [
+    {
+      "id": "A",
+      "name": "Evacuation Centre A (placeholder)",
+      "district": "Batticaloa",
+      "latitude": 7.7102,
+      "longitude": 81.6924,
+      "coordinate_source": "Batticaloa Town coordinate (approved list in project brief)",
+      "is_placeholder": true,
+      "badge": "Placeholder",
+      "address": null,
+      "phone": null,
+      "replacement_note": "Replace with Disaster Management Centre verified shelters",
+      "get_directions_enabled": false,
+      "view_alternative_enabled": false,
+      "disabled_tooltip": "Placeholder entry - directions are disabled until a Disaster Management Centre verified shelter is supplied."
+    },
+    {
+      "id": "B",
+      "name": "Evacuation Centre B (placeholder)",
+      "district": "Ampara",
+      "latitude": 7.2975,
+      "longitude": 81.6820,
+      "coordinate_source": "Ampara Town coordinate (approved list in project brief)",
+      "is_placeholder": true,
+      "badge": "Placeholder",
+      "address": null,
+      "phone": null,
+      "replacement_note": "Replace with Disaster Management Centre verified shelters",
+      "get_directions_enabled": false,
+      "view_alternative_enabled": false,
+      "disabled_tooltip": "Placeholder entry - directions are disabled until a Disaster Management Centre verified shelter is supplied."
+    },
+    {
+      "id": "C",
+      "name": "Evacuation Centre C (placeholder)",
+      "district": "Trincomalee",
+      "latitude": 8.5874,
+      "longitude": 81.2152,
+      "coordinate_source": "Trincomalee Town coordinate (approved list in project brief)",
+      "is_placeholder": true,
+      "badge": "Placeholder",
+      "address": null,
+      "phone": null,
+      "replacement_note": "Replace with Disaster Management Centre verified shelters",
+      "get_directions_enabled": false,
+      "view_alternative_enabled": false,
+      "disabled_tooltip": "Placeholder entry - directions are disabled until a Disaster Management Centre verified shelter is supplied."
+    }
+  ]
+}

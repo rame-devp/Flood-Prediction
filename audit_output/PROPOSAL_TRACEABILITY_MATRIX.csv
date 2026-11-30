@@ -1,0 +1,22 @@
+﻿requirement_id,requirement,proposal_section,implementation_evidence,status,gap,next_action
+TR-01,Main objective: locally calibrated Eastern hazard/severity framework,10.4.1,"Full spatial, temporal and hybrid pipeline built (scripts/, core/, app.py)",IMPLEMENTED - NOT REAL-WORLD VALIDATED,Flood labels synthetic; no verified event inventory,Obtain DMC flood inventory and retrain/validate
+TR-02,Four research questions,10.5,"RQ1 SHAP/PDP rankings; RQ2 hybrid vs single models; RQ3 district, town and time hold-outs; RQ4 SHAP + dashboard",ADDRESSED ON AVAILABLE DATA,Answers for RQ1-RQ3 limited by synthetic labels,Re-answer with real labels
+TR-03,Select target basin(s),12.2,Six towns (two per district) used as basin stand-ins; GloFAS river cell recorded per town,PARTIAL - DOCUMENTED DEVIATION,No basin boundary obtained,Select basin with supervisor; add boundary
+TR-04,Kaggle spatial dataset,12.5,eastern_sl_flood_data.csv; every row is_synthetic=True; coordinates do not match districts,USED - DISCLOSED AS SYNTHETIC,Provenance/licence not confirmed,Confirm Kaggle page and licence
+TR-05,"Rainfall, gauge and flood-inventory records",12.3-12.5,CHIRPS daily (2015-01-01 to 2026-09-30) and monthly rainfall (real); GloFAS discharge (modelled) for 6 towns,PARTIAL - DOCUMENTED DEVIATION,No gauge levels or flood inventory,Formal requests to Irrigation Dept and DMC
+TR-06,Spatial predictors (Table 5),10.4.2 / Table 5,"13 predictors in core/severity.py; slope, aspect, curvature, TRI, TWI, STI, distance from road absent",PARTIAL - DOCUMENTED DEVIATION,No DEM-derived layers,Add DEM layers once basin chosen
+TR-07,Lag/rolling features and alignment,12.1 / Table 5,14-day look-back sequences; 7/30-day rolling totals; hybrid joins by district town and date,IMPLEMENTED,Join date is synthetic generation date,Align to real event dates when available
+TR-08,Severity thresholds (Table 4),12.9,"Reconciled: Low = no flood, Medium/High split at median flooded area 156,860 sqm; Low 2745, Medium 139, High 138",IMPLEMENTED - RECONCILED,Table 4 cut-offs gave 0 Medium rows,Reconcile with gauge warning levels when available
+TR-09,Logistic Regression / Random Forest baselines,12.10,"scripts/train_spatial_severity.py; macro-F1 Logistic Regression 0.479, Random Forest 0.543, LightGBM 0.544, XGBoost 0.517, ANN 0.505",IMPLEMENTED,Synthetic labels,-
+TR-10,"LightGBM / XGBoost with Table 6 config, 5-fold CV, grid search",12.10 / Table 6,Table 6 settings in grid; 5-fold stratified CV on macro-F1; balanced weights,IMPLEMENTED,-,-
+TR-11,ANN 13-64-32-16-3,10.8 / FR-08,13 variables (26 encoded inputs) -> 64 -> 32 -> 16 -> 3,IMPLEMENTED,"Categoricals one-hot encoded, so the input layer is wider than 13",-
+TR-12,LSTM / Bi-LSTM at 1-3 day lead times,12.11 / Table 7,"Real data, test 2024+. Bi-LSTM NSE rain d1 0.07, flow d1 0.91, flow d3 0.69",IMPLEMENTED,Water level replaced by modelled discharge,Retrain on gauge levels
+TR-13,Hybrid stacking meta-model,12.12,scripts/train_hybrid_fusion.py; macro-F1 0.476,IMPLEMENTED - NOT REAL-WORLD VALIDATED,Temporal inputs cannot add skill on synthetic labels,Retrain on real labels
+TR-14,Spatial and temporal hold-outs,12.9 / FR-13/14,"Leave-one-district-out and pre-2025 vs 2025 (spatial models); 2024+ test and leave-one-town-out (Bi-LSTM, real data)",IMPLEMENTED,"District hold-out tests label transfer, not geography",-
+TR-15,"Metrics incl. CSI, calibration, NSE, lead time",12.13 / Table 8,"core/evaluation.py: macro-F1/P/R, Kappa, AUC, CSI, Brier, ECE; RMSE, MAE, NSE, event CSI per lead day",IMPLEMENTED,-,-
+TR-16,SHAP and PDP,12.14,Spatial LightGBM TreeSHAP + PDP; hybrid LinearExplainer SHAP + PDP,IMPLEMENTED,Explains synthetic-label models,-
+TR-17,Severity hazard map,Phase 8 / FR-17,Streamlit pydeck town map coloured by hybrid severity,IMPLEMENTED - DEMONSTRATION,"Town points, not basin polygons",Add basin/GN polygons
+TR-18,"Streamlit dashboard (map, forecast, SHAP viewers, input, export)",12.8 / FR-18-20,app.py with 7 tabs and CSV/PNG downloads; React site kept as extra,IMPLEMENTED,-,-
+TR-19,"Libraries and platform (Table 12, NFR-09)",12.8 / 14.3,"TensorFlow, XGBoost, SHAP, Streamlit in requirements.txt; run.bat + run.sh",IMPLEMENTED,Python 3.12 instead of 3.10,-
+TR-20,Ethics and non-operational disclosure,12.7,"Synthetic-label warnings in app, README, slides",IMPLEMENTED,-,-
+TR-21,Monthly CHIRPS forecaster (extra),-,"Random Forest, data to 2026-09; MAE 77.166 vs baseline 77.281 mm",IMPLEMENTED,-,-

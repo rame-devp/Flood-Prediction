@@ -1,0 +1,3 @@
+feature,mean_abs_shap_log_odds,mean_shap_log_odds,positive_shap_rows,negative_shap_rows,test_rows
+monthly_rainfall_mm,2.6446389598541065,0.18005251802631778,495,412,907
+rainfall_7d_mm,1.8493449681693515,-0.0892503603603947,478,429,907

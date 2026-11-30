@@ -1,0 +1,197 @@
+# =====================================================================
+# FloodGuard research prototype - scenario / risk-index configuration
+# =====================================================================
+#
+# HONESTY: Every weight, multiplier, baseline and threshold in this file
+# is a PLACEHOLDER - team to confirm. The risk index computed from this
+# file is a TEAM HEURISTIC (a weighted sum), NOT a trained model and NOT
+# an official warning system.
+#
+# Sources marked below:
+#   [CSV]   derived from eastern_sl_flood_data.csv (synthetic data)
+#   [MOCK]  chosen by the team for the demo - PLACEHOLDER - team to confirm
+#
+# Prepared during Phase 0/1 (2026-10-13). random_state=42 applies to all
+# model training elsewhere in this project; this file holds no randomness.
+# =====================================================================
+
+meta:
+  status: "PLACEHOLDER - team to confirm"
+  version: 1
+  what_this_is: >-
+    Scenario inputs and the weighted-sum risk index used by the FloodGuard
+    demo dashboard. The index is a team heuristic, not a trained model.
+  what_this_is_not: >-
+    Not a real-time feed, not an official warning, not an early-warning tool.
+  derived_from: "eastern_sl_flood_data.csv district means, computed 2026-10-13"
+
+# ---------------------------------------------------------------------
+# Weights of the weighted-sum index (must sum to 1.0)  [MOCK]
+# ---------------------------------------------------------------------
+weights:
+  rainfall: 0.30            # PLACEHOLDER - team to confirm
+  water_level: 0.20         # PLACEHOLDER - team to confirm
+  elevation: 0.20           # PLACEHOLDER - team to confirm (inverted: lower = riskier)
+  distance_to_river: 0.15   # PLACEHOLDER - team to confirm (inverted: nearer = riskier)
+  historical_floods: 0.15   # PLACEHOLDER - team to confirm
+
+# ---------------------------------------------------------------------
+# Normalisation references, so every factor lands in 0..1
+# Numeric references are dataset maxima  [CSV]
+# ---------------------------------------------------------------------
+normalisation:
+  elevation_ref_m: 264.0          # [CSV] max elevation_m in eastern_sl_flood_data.csv
+  distance_ref_m: 16399.4         # [CSV] max distance_to_river_m
+  rainfall_ref_mm: 320.4          # [CSV] max rainfall_7d_mm
+  historical_flood_ref: 5.0       # [CSV] max historical_flood_count
+  water_level_ref_m: 3.5          # [MOCK] = Climate Change scenario water level (largest scenario value)
+
+# ---------------------------------------------------------------------
+# Class thresholds for the 0..1 index  [MOCK]
+#   index < low_max            -> Low
+#   index < medium_max         -> Medium
+#   index < high_max           -> High
+#   index >= high_max          -> Critical
+# ---------------------------------------------------------------------
+thresholds:
+  low_max: 0.42      # PLACEHOLDER - team to confirm
+  medium_max: 0.50   # PLACEHOLDER - team to confirm
+  high_max: 0.62     # PLACEHOLDER - team to confirm
+
+# ---------------------------------------------------------------------
+# Scenarios (global selector values used by the whole dashboard)
+#
+# rainfall_percentile_key: which rainfall_7d_mm percentile of the CSV
+#   drives this scenario (Normal=p50, Moderate=p75, Heavy=p90, Extreme=p99).
+#   The percentiles are RECOMPUTED from the CSV at runtime (core/data.py);
+#   the numbers below are the values measured on 2026-10-13 and are
+#   informational only - the test suite checks they still match the CSV.
+# rainfall_multiplier: scales that percentile. Climate Change = Extreme x
+#   multiplier, and that multiplier is a PLACEHOLDER.
+# water_level_m: SCENARIO INPUT ONLY - there is no water-level column in
+#   the dataset. PLACEHOLDER values for the demo.
+# ---------------------------------------------------------------------
+scenario_percentiles_reference:   # [CSV] informational, recomputed at runtime
+  p50: 69.100
+  p75: 113.300
+  p90: 159.790
+  p99: 241.411
+
+scenarios:
+  Normal:
+    rainfall_percentile_key: p50    # [CSV]
+    rainfall_multiplier: 1.00       # PLACEHOLDER - team to confirm
+    water_level_m: 1.0              # [MOCK] PLACEHOLDER - team to confirm
+  Moderate:
+    rainfall_percentile_key: p75    # [CSV]
+    rainfall_multiplier: 1.00       # PLACEHOLDER - team to confirm
+    water_level_m: 1.6              # [MOCK] PLACEHOLDER - team to confirm
+  Heavy:
+    rainfall_percentile_key: p90    # [CSV]
+    rainfall_multiplier: 1.00       # PLACEHOLDER - team to confirm
+    water_level_m: 2.4              # [MOCK] PLACEHOLDER - team to confirm
+  Extreme:
+    rainfall_percentile_key: p99    # [CSV]
+    rainfall_multiplier: 1.00       # PLACEHOLDER - team to confirm
+    water_level_m: 3.0              # [MOCK] PLACEHOLDER - team to confirm
+  Climate Change:
+    rainfall_percentile_key: p99    # [CSV] Extreme percentile...
+    rainfall_multiplier: 1.30       # PLACEHOLDER - team to confirm (Extreme x this)
+    water_level_m: 3.5              # [MOCK] PLACEHOLDER - team to confirm
+
+# ---------------------------------------------------------------------
+# District baselines - simple means over eastern_sl_flood_data.csv  [CSV]
+# ---------------------------------------------------------------------
+district_baselines:
+  Ampara:
+    elevation_m: 61.7757
+    distance_to_river_m: 2101.9782
+    historical_flood_count: 0.2153
+    nearest_evac_km_mean: 5.9373
+    rows: 994
+  Batticaloa:
+    elevation_m: 60.0982
+    distance_to_river_m: 2139.8541
+    historical_flood_count: 0.2004
+    nearest_evac_km_mean: 5.6475
+    rows: 1028
+  Trincomalee:
+    elevation_m: 62.6040
+    distance_to_river_m: 2065.1215
+    historical_flood_count: 0.1820
+    nearest_evac_km_mean: 6.0341
+    rows: 1000
+
+# ---------------------------------------------------------------------
+# The six demo towns.
+#
+# baselines: district mean [CSV] scaled by a per-town factor [MOCK].
+#   The dataset's own place names and coordinates are synthetic and do
+#   NOT match these real towns, so the district mean is the only honest
+#   CSV-derived starting point; the scaling factor is a placeholder.
+#   Shown here as the resulting absolute values for transparency.
+# coordinates: approximate town coordinates supplied in the project brief.
+# ---------------------------------------------------------------------
+towns:
+  Batticaloa Town:
+    district: Batticaloa
+    latitude: 7.7102
+    longitude: 81.6924
+    baseline_elevation_m: 69.11          # district mean 60.0982 x 1.15 [CSV + PLACEHOLDER factor]
+    baseline_distance_to_river_m: 2353.84 # district mean 2139.8541 x 1.10 [CSV + PLACEHOLDER factor]
+    baseline_historical_flood_count: 0.35 # district mean 0.2004 + 0.15 [CSV + PLACEHOLDER offset]
+  Kattankudy:
+    district: Batticaloa
+    latitude: 7.6786
+    longitude: 81.7306
+    baseline_elevation_m: 42.07          # 60.0982 x 0.70
+    baseline_distance_to_river_m: 1604.89 # 2139.8541 x 0.75
+    baseline_historical_flood_count: 0.55 # 0.2004 + 0.35
+  Ampara Town:
+    district: Ampara
+    latitude: 7.2975
+    longitude: 81.6820
+    baseline_elevation_m: 64.86          # 61.7757 x 1.05
+    baseline_distance_to_river_m: 2101.98 # 61.7757 district mean x 1.00
+    baseline_historical_flood_count: 0.32 # 0.2153 + 0.10
+  Kalmunai:
+    district: Ampara
+    latitude: 7.4091
+    longitude: 81.8167
+    baseline_elevation_m: 44.48          # 61.7757 x 0.72
+    baseline_distance_to_river_m: 1681.58 # 2101.9782 x 0.80
+    baseline_historical_flood_count: 0.52 # 0.2153 + 0.30
+  Trincomalee Town:
+    district: Trincomalee
+    latitude: 8.5874
+    longitude: 81.2152
+    baseline_elevation_m: 75.12          # 62.6040 x 1.20
+    baseline_distance_to_river_m: 2374.89 # 2065.1215 x 1.15
+    baseline_historical_flood_count: 0.23 # 0.1820 + 0.05
+  Kinniya:
+    district: Trincomalee
+    latitude: 8.4967
+    longitude: 81.1853
+    baseline_elevation_m: 50.08          # 62.6040 x 0.80
+    baseline_distance_to_river_m: 1755.35 # 2065.1215 x 0.85
+    baseline_historical_flood_count: 0.43 # 0.1820 + 0.25
+
+# ---------------------------------------------------------------------
+# Demo alert rules  [MOCK]
+#   A town raises a demo alert when its class is Medium or above.
+#   Class -> UI label: Critical=Urgent, High=Advisory, Medium=Info,
+#   Low=Info (Low towns do not raise an alert).
+#   Smart Alert always shows the three highest-index towns.
+# ---------------------------------------------------------------------
+alerts:
+  min_class_for_alert: Medium      # PLACEHOLDER - team to confirm
+  class_to_label:
+    Critical: Urgent
+    High: Advisory
+    Medium: Info
+    Low: Info
+  actions:
+    Urgent: "Prepare to move to higher ground and follow official instructions."
+    Advisory: "Be prepared. Monitor official updates."
+    Info: "Stay informed."
+  disclaimer: "Demo alert - not an official warning"

@@ -1,0 +1,53 @@
+{
+  "experiment_type": "exploratory_only",
+  "target": "flood_occurrence_current_event",
+  "target_is_synthetic": true,
+  "model": "LightGBM binary classifier",
+  "model_inputs": [
+    "chirps_monthly_precip_mm"
+  ],
+  "training_rows": 1458,
+  "test_rows": 626,
+  "source_rows": 3022,
+  "excluded_nodata_rows": 938,
+  "random_state": 42,
+  "split": "stratified random 70/30; not a temporal or spatial holdout",
+  "hyperparameters": {
+    "n_estimators": 250,
+    "learning_rate": 0.05,
+    "random_state": 42,
+    "n_jobs": 1,
+    "class_weight": null
+  },
+  "metrics": {
+    "accuracy": 0.8994,
+    "precision": 0.3,
+    "recall": 0.0508,
+    "f1": 0.087,
+    "roc_auc": 0.5245,
+    "confusion_matrix_actual_rows_predicted_columns": [
+      [
+        560,
+        7
+      ],
+      [
+        56,
+        3
+      ]
+    ]
+  },
+  "label_counts": {
+    "No": 1889,
+    "Yes": 195
+  },
+  "chirps_feature_summary": {
+    "minimum_mm": 1.5202787917445448e-09,
+    "median_mm": 125.21226501464844,
+    "maximum_mm": 715.50634765625
+  },
+  "temporal_alignment_warning": "generation_date is synthetic dataset-generation metadata, not a verified flood-event date. It was used only to choose a CHIRPS month.",
+  "nodata_warning": "Rows whose CHIRPS sample equals the raster nodata sentinel (-9999) were excluded from this exploratory training run.",
+  "generalization_warning": "All target labels are synthetic. Scores are exploratory software evidence only and do not estimate real-world flood performance.",
+  "deployment_warning": "This artifact is isolated from artifacts/model.joblib and is not used by the active API or dashboard.",
+  "created_utc": "2026-10-25T13:59:48.906109+00:00"
+}

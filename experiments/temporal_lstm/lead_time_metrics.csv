@@ -1,0 +1,25 @@
+target,model,lead_day,rmse,mae,nse,event_csi,observed_events
+rainfall_mm,Persistence baseline,1,13.5676,4.9132,-0.1083,0.2623,295
+rainfall_mm,Persistence baseline,2,15.6685,6.0264,-0.5177,0.1555,290
+rainfall_mm,Persistence baseline,3,16.4202,6.4044,-0.6897,0.1088,284
+rainfall_mm,Climatology baseline,1,12.3622,5.6701,0.0799,0.0,295
+rainfall_mm,Climatology baseline,2,12.1815,5.6147,0.0827,0.0,290
+rainfall_mm,Climatology baseline,3,12.0919,5.5723,0.0837,0.0,284
+rainfall_mm,LSTM,1,12.3515,4.3735,0.0815,0.0,295
+rainfall_mm,LSTM,2,12.7327,4.5623,-0.0022,0.0,290
+rainfall_mm,LSTM,3,12.7583,4.5751,-0.0201,0.0,284
+rainfall_mm,Bi-LSTM,1,12.4373,4.3577,0.0687,0.0,295
+rainfall_mm,Bi-LSTM,2,12.7325,4.5018,-0.0022,0.0,290
+rainfall_mm,Bi-LSTM,3,12.7286,4.5196,-0.0154,0.0,284
+discharge_m3s,Persistence baseline,1,72.5405,11.6521,0.9017,0.7886,421
+discharge_m3s,Persistence baseline,2,120.5505,20.6798,0.728,0.6607,417
+discharge_m3s,Persistence baseline,3,150.3901,27.5412,0.5759,0.5461,413
+discharge_m3s,Climatology baseline,1,185.3389,53.2182,0.3585,0.0,421
+discharge_m3s,Climatology baseline,2,185.2458,53.0939,0.3578,0.0,417
+discharge_m3s,Climatology baseline,3,185.1545,52.9704,0.3572,0.0,413
+discharge_m3s,LSTM,1,76.9729,10.9091,0.8894,0.8352,421
+discharge_m3s,LSTM,2,109.13,16.655,0.7771,0.7321,417
+discharge_m3s,LSTM,3,128.6863,20.7118,0.6895,0.6324,413
+discharge_m3s,Bi-LSTM,1,68.6612,9.8428,0.912,0.8192,421
+discharge_m3s,Bi-LSTM,2,104.855,15.5026,0.7943,0.7065,417
+discharge_m3s,Bi-LSTM,3,129.1571,20.3517,0.6872,0.6066,413

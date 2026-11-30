@@ -1,0 +1,11 @@
+# graphify exclusions for this project (keeps the graph to real source code)
+.venv/
+__pycache__/
+.pytest_cache/
+.vscode/
+.opencode/
+artifacts/
+graphify-out/
+*.csv
+*.png
+*.pyc

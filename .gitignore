@@ -1,0 +1,33 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+artifacts/
+
+# Node
+frontend/node_modules/
+frontend/.vite/
+
+# Data (large binaries; CHIRPS download is ~1.8 GB)
+data/chc/
+*.tif
+*.tif.gz
+# Raw downloads for the real-data pipeline (re-fetched by scripts/real_data/)
+data/real/raw/
+data/daily/_cache/
+*.part
+*.log
+
+# Local tool output
+graphify-out/
+.claude/settings.local.json
+
+# Build
+frontend/dist/
+
+# IDE
+.vscode/
+!.vscode/launch.json
+!.vscode/tasks.json
+!.vscode/settings.json

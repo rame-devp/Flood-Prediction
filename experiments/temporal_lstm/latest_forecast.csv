@@ -1,0 +1,37 @@
+site,target,issued_from_data_through,forecast_date,lead_day,forecast
+Ampara Town,rainfall_mm,2026-09-30,2026-10-01,1,0.489
+Ampara Town,rainfall_mm,2026-09-30,2026-10-02,2,0.604
+Ampara Town,rainfall_mm,2026-09-30,2026-10-03,3,0.705
+Batticaloa Town,rainfall_mm,2026-09-30,2026-10-01,1,0.279
+Batticaloa Town,rainfall_mm,2026-09-30,2026-10-02,2,0.412
+Batticaloa Town,rainfall_mm,2026-09-30,2026-10-03,3,0.387
+Kalmunai,rainfall_mm,2026-09-30,2026-10-01,1,0.222
+Kalmunai,rainfall_mm,2026-09-30,2026-10-02,2,0.346
+Kalmunai,rainfall_mm,2026-09-30,2026-10-03,3,0.363
+Kattankudy,rainfall_mm,2026-09-30,2026-10-01,1,0.501
+Kattankudy,rainfall_mm,2026-09-30,2026-10-02,2,0.622
+Kattankudy,rainfall_mm,2026-09-30,2026-10-03,3,0.638
+Kinniya,rainfall_mm,2026-09-30,2026-10-01,1,1.068
+Kinniya,rainfall_mm,2026-09-30,2026-10-02,2,1.623
+Kinniya,rainfall_mm,2026-09-30,2026-10-03,3,1.779
+Trincomalee Town,rainfall_mm,2026-09-30,2026-10-01,1,2.576
+Trincomalee Town,rainfall_mm,2026-09-30,2026-10-02,2,1.87
+Trincomalee Town,rainfall_mm,2026-09-30,2026-10-03,3,1.857
+Ampara Town,discharge_m3s,2026-09-30,2026-10-01,1,9.072
+Ampara Town,discharge_m3s,2026-09-30,2026-10-02,2,9.382
+Ampara Town,discharge_m3s,2026-09-30,2026-10-03,3,9.365
+Batticaloa Town,discharge_m3s,2026-09-30,2026-10-01,1,0.073
+Batticaloa Town,discharge_m3s,2026-09-30,2026-10-02,2,0.143
+Batticaloa Town,discharge_m3s,2026-09-30,2026-10-03,3,0.168
+Kalmunai,discharge_m3s,2026-09-30,2026-10-01,1,9.211
+Kalmunai,discharge_m3s,2026-09-30,2026-10-02,2,9.562
+Kalmunai,discharge_m3s,2026-09-30,2026-10-03,3,9.479
+Kattankudy,discharge_m3s,2026-09-30,2026-10-01,1,0.04
+Kattankudy,discharge_m3s,2026-09-30,2026-10-02,2,0.099
+Kattankudy,discharge_m3s,2026-09-30,2026-10-03,3,0.118
+Kinniya,discharge_m3s,2026-09-30,2026-10-01,1,75.874
+Kinniya,discharge_m3s,2026-09-30,2026-10-02,2,75.91
+Kinniya,discharge_m3s,2026-09-30,2026-10-03,3,75.739
+Trincomalee Town,discharge_m3s,2026-09-30,2026-10-01,1,77.091
+Trincomalee Town,discharge_m3s,2026-09-30,2026-10-02,2,78.575
+Trincomalee Town,discharge_m3s,2026-09-30,2026-10-03,3,80.131

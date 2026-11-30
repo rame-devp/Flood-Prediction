@@ -1,0 +1,4 @@
+# Optional dependencies for the isolated CHIRPS feature extraction experiment.
+# Install with: .venv\Scripts\python.exe -m pip install -r requirements-chirps.txt
+-r requirements.txt
+tifffile==2026.10.15

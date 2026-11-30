@@ -1,0 +1,23 @@
+feature,gain_split_importance
+numeric__rainfall_7d_mm,1175
+numeric__monthly_rainfall_mm,1016
+numeric__elevation_m,810
+numeric__distance_to_river_m,725
+numeric__ndwi,707
+numeric__ndvi,693
+numeric__drainage_index,666
+numeric__built_up_percent,598
+numeric__population_density_per_km2,531
+numeric__historical_flood_count,90
+categorical__soil_type_Silty,70
+categorical__soil_type_Loamy,66
+categorical__landcover_Agriculture,60
+categorical__soil_type_Peaty,53
+categorical__landcover_Forest,43
+categorical__landcover_Urban,42
+categorical__soil_type_Clay,37
+categorical__landcover_Plantation,34
+categorical__soil_type_Sandy,32
+categorical__landcover_Wetland,32
+categorical__landcover_Scrub,15
+categorical__landcover_Bare Soil,5

@@ -1,0 +1,11 @@
+feature,vif,flag
+historical_flood_count,1.042,ok
+distance_to_river_m,1.022,ok
+elevation_m,1.02,ok
+ndwi,1.008,ok
+ndvi,1.004,ok
+rainfall_7d_mm,1.003,ok
+drainage_index,1.003,ok
+monthly_rainfall_mm,1.002,ok
+population_density_per_km2,1.002,ok
+built_up_percent,1.002,ok

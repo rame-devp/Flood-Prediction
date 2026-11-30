@@ -1,0 +1,31 @@
+Location,Scenario,Rainfall_mm,Water_Level_m,Elevation_m,Distance_to_River_m,Historical_Floods,Risk_Index,Risk_Level
+Batticaloa Town,Normal,50,1.2,5,200,8,0.5215,High
+Batticaloa Town,Moderate,100,2.0,5,200,8,0.649,High
+Batticaloa Town,Heavy,150,2.8,5,200,8,0.7765,Critical
+Batticaloa Town,Extreme,200,3.5,5,200,8,0.899,Critical
+Batticaloa Town,Climate Change,180,3.2,5,200,8,0.849,Critical
+Kattankudy,Normal,50,1.2,4,300,6,0.5105,High
+Kattankudy,Moderate,100,2.0,4,300,6,0.638,High
+Kattankudy,Heavy,150,2.8,4,300,6,0.7655,Critical
+Kattankudy,Extreme,200,3.5,4,300,6,0.888,Critical
+Kattankudy,Climate Change,180,3.2,4,300,6,0.838,Critical
+Ampara Town,Normal,50,1.2,12,540,5,0.4823,Medium
+Ampara Town,Moderate,100,2.0,12,540,5,0.6098,High
+Ampara Town,Heavy,150,2.8,12,540,5,0.7373,High
+Ampara Town,Extreme,200,3.5,12,540,5,0.8598,Critical
+Ampara Town,Climate Change,180,3.2,12,540,5,0.8098,Critical
+Kalmunai,Normal,50,1.2,6,400,7,0.5085,High
+Kalmunai,Moderate,100,2.0,6,400,7,0.636,High
+Kalmunai,Heavy,150,2.8,6,400,7,0.7635,Critical
+Kalmunai,Extreme,200,3.5,6,400,7,0.886,Critical
+Kalmunai,Climate Change,180,3.2,6,400,7,0.836,Critical
+Trincomalee Town,Normal,50,1.2,8,310,4,0.4922,Medium
+Trincomalee Town,Moderate,100,2.0,8,310,4,0.6197,High
+Trincomalee Town,Heavy,150,2.8,8,310,4,0.7472,High
+Trincomalee Town,Extreme,200,3.5,8,310,4,0.8697,Critical
+Trincomalee Town,Climate Change,180,3.2,8,310,4,0.8197,Critical
+Kinniya,Normal,50,1.2,3,150,9,0.532,High
+Kinniya,Moderate,100,2.0,3,150,9,0.6595,High
+Kinniya,Heavy,150,2.8,3,150,9,0.787,Critical
+Kinniya,Extreme,200,3.5,3,150,9,0.9095,Critical
+Kinniya,Climate Change,180,3.2,3,150,9,0.8595,Critical

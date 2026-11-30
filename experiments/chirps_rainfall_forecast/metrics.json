@@ -1,0 +1,73 @@
+{
+  "model": "RandomForestRegressor",
+  "target": "next-month CHIRPS precipitation (mm)",
+  "sites": [
+    "Ampara Town",
+    "Batticaloa Town",
+    "Kalmunai",
+    "Kattankudy",
+    "Kinniya",
+    "Trincomalee Town"
+  ],
+  "lags": 12,
+  "temporal_holdout": {
+    "train_start": "2016-01",
+    "train_end": "2022-12",
+    "test_start": "2023-01",
+    "test_end": "2026-09",
+    "model_mae_mm": 77.166,
+    "model_rmse_mm": 113.872,
+    "seasonal_naive_lag12_mae_mm": 77.281,
+    "seasonal_naive_lag12_rmse_mm": 114.894,
+    "model_nse": 0.487,
+    "seasonal_naive_lag12_nse": 0.478,
+    "training_samples": 504,
+    "test_samples": 270
+  },
+  "forecast_data_through": "2026-09",
+  "forecast_month": "2026-10",
+  "forecast_values": [
+    {
+      "site": "Ampara Town",
+      "forecast_month": "2026-10",
+      "last_observed_month": "2026-09",
+      "forecast_rainfall_mm": 233.2570721473995
+    },
+    {
+      "site": "Batticaloa Town",
+      "forecast_month": "2026-10",
+      "last_observed_month": "2026-09",
+      "forecast_rainfall_mm": 228.79846580830824
+    },
+    {
+      "site": "Kalmunai",
+      "forecast_month": "2026-10",
+      "last_observed_month": "2026-09",
+      "forecast_rainfall_mm": 196.11220845089628
+    },
+    {
+      "site": "Kattankudy",
+      "forecast_month": "2026-10",
+      "last_observed_month": "2026-09",
+      "forecast_rainfall_mm": 235.56395842865535
+    },
+    {
+      "site": "Kinniya",
+      "forecast_month": "2026-10",
+      "last_observed_month": "2026-09",
+      "forecast_rainfall_mm": 198.25804186923918
+    },
+    {
+      "site": "Trincomalee Town",
+      "forecast_month": "2026-10",
+      "last_observed_month": "2026-09",
+      "forecast_rainfall_mm": 228.38758298556002
+    }
+  ],
+  "limitations": [
+    "CHIRPS monthly archive ends at 2026-09; the forecast is for 2026-10. Rerun after downloading newer rasters to stay current.",
+    "Backtest holds out future months but reuses the same six town locations; it does not establish geographic transfer.",
+    "This predicts gridded rainfall, not flood occurrence or severity.",
+    "This forecast artifact is isolated from the active FloodGuard flood classifier."
+  ]
+}

@@ -1,0 +1,180 @@
+/* =====================================================================
+   FloodGuard design tokens - ocean-inspired palette (flood.jpg)
+   Deep Ocean #063B73 · Ocean #087EBC · Turquoise #20CFCF · Aqua #7DE8E8
+   Sky #56B4F5 · White #FFFFFF · Light #EAF8FF · Dark text #082B49
+   ===================================================================== */
+@import "tailwindcss";
+
+@theme {
+  --color-navy: #063b73;
+  --color-navy-deep: #042a52;
+  --color-ink: #082b49;
+  --color-muted: #4a6b8a;
+  --color-teal: #20cfcf;
+  --color-teal-dark: #087ebc;
+  --color-panel: #eaf8ff;
+  --color-map-border: #b8e3f5;
+  --color-map-land: #eaf8ff;
+  --color-cta-start: #56b4f5;
+  --color-cta-end: #20cfcf;
+  --color-sky: #56b4f5;
+  --color-aqua: #7de8e8;
+  --color-alert-urgent: #e5736a;
+  --color-alert-advisory: #0a5a8c;
+  --color-alert-info: #56b4f5;
+  --color-risk-low: #20cfcf;
+  --color-risk-medium: #56b4f5;
+  --color-risk-high: #e8a33d;
+  --color-risk-critical: #e5736a;
+  --color-good: #237a54;
+  --color-alert-urgent-ink: #b0433a;
+
+  --radius-card: 16px;
+  --radius-glass: 20px;
+  --shadow-card: 0 6px 20px rgba(6, 59, 115, 0.12);
+  --shadow-glass: 0 10px 30px rgba(6, 59, 115, 0.22);
+
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+@layer base {
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: var(--font-sans);
+    color: var(--color-ink);
+    background: #063b73 url("/flood.jpg") center / cover fixed no-repeat;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+  }
+
+  /* subtle dark-blue overlay for readability over the photo */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background: linear-gradient(
+      180deg,
+      rgba(6, 59, 115, 0.55) 0%,
+      rgba(6, 59, 115, 0.35) 40%,
+      rgba(8, 126, 188, 0.25) 100%
+    );
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  #root { position: relative; z-index: 1; }
+
+  :focus-visible {
+    outline: 3px solid var(--color-navy);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+.glass {
+  background: rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 20px;
+}
+
+.glass-card {
+  background: rgba(6, 59, 115, 0.9);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 24px;
+  box-shadow: var(--shadow-glass);
+}
+
+.hero-surface {
+  background:
+    url("/flood.jpg") center / cover no-repeat;
+  position: relative;
+}
+
+.hero-surface::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' viewBox='0 0 240 240'%3E%3Cpath d='M-20 60 C 40 20, 80 100, 140 60 S 240 20, 300 60' fill='none' stroke='%2320cfcf' stroke-opacity='0.25' stroke-width='2'/%3E%3Cpath d='M-20 140 C 50 100, 90 180, 150 140 S 250 100, 310 140' fill='none' stroke='%23ffffff' stroke-opacity='0.16' stroke-width='2'/%3E%3Cpath d='M-20 210 C 40 180, 100 240, 160 205 S 250 175, 310 210' fill='none' stroke='%237de8e8' stroke-opacity='0.2' stroke-width='1.5'/%3E%3C/svg%3E") 0 0 / 240px 240px,
+    linear-gradient(180deg, rgba(6,59,115,0.75) 0%, rgba(6,59,115,0.5) 45%, rgba(8,126,188,0.3) 75%, rgba(8,126,188,0.15) 100%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.hero-surface > * {
+  position: relative;
+  z-index: 1;
+}
+
+.card {
+  background: rgba(255, 255, 255, 0.92);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.pill-button {
+  background: linear-gradient(90deg, var(--color-cta-start), var(--color-cta-end));
+  color: var(--color-navy);
+  font-weight: 600;
+  border-radius: 999px;
+  transition: filter 0.15s ease, transform 0.15s ease;
+}
+.pill-button:hover { filter: brightness(1.08); }
+
+.sparkline-up { stroke: var(--color-alert-urgent); }
+.sparkline-flat { stroke: var(--color-teal); }
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+}
+
+.leaflet-container {
+  border-radius: 16px;
+  font-family: var(--font-sans);
+}
+
+.leaflet-control-attribution {
+  background: rgba(255,255,255,0.94) !important;
+  color: #4a6b8a !important;
+}
+/* ------------------------------------------------------------------
+   Motion: hero entrance + scroll-reveal helpers
+   ------------------------------------------------------------------ */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes popIn {
+  from { opacity: 0; transform: scale(0.92); }
+  to { opacity: 1; transform: scale(1); }
+}
+.animate-fade-up { animation: fadeUp 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.animate-fade-in { animation: fadeIn 0.6s ease-out both; }
+.animate-pop-in { animation: popIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.delay-100 { animation-delay: 100ms; }
+.delay-200 { animation-delay: 200ms; }
+.delay-300 { animation-delay: 300ms; }
+.delay-400 { animation-delay: 400ms; }
+.delay-500 { animation-delay: 500ms; }

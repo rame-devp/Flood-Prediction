@@ -1,0 +1,111 @@
+{
+  "status": "two_class_prototype_on_synthetic_labels",
+  "target": "severity",
+  "classes_present": [
+    "Low",
+    "High"
+  ],
+  "classes_absent": [
+    "Medium"
+  ],
+  "class_counts": {
+    "Low": 2745,
+    "Medium": 0,
+    "High": 277
+  },
+  "synthetic_rows": true,
+  "source_rows": 3022,
+  "training_rows": 2115,
+  "test_rows": 907,
+  "training_class_counts": {
+    "Low": 1921,
+    "High": 194
+  },
+  "test_class_counts": {
+    "Low": 824,
+    "High": 83
+  },
+  "features": [
+    "elevation_m",
+    "distance_to_river_m",
+    "population_density_per_km2",
+    "built_up_percent",
+    "rainfall_7d_mm",
+    "monthly_rainfall_mm",
+    "drainage_index",
+    "ndvi",
+    "ndwi",
+    "historical_flood_count",
+    "landcover",
+    "soil_type"
+  ],
+  "excluded_target_and_leakage_columns": [
+    "flood_occurrence_current_event",
+    "flood_risk_score",
+    "inundation_area_sqm",
+    "severity"
+  ],
+  "split": "stratified random 70/30; random_state=42",
+  "model": {
+    "type": "LightGBM binary classifier",
+    "n_estimators": 250,
+    "learning_rate": 0.05,
+    "class_weight": "balanced"
+  },
+  "metrics": {
+    "accuracy": 0.9095920617420066,
+    "high_precision": 0.5063291139240507,
+    "high_recall": 0.4819277108433735,
+    "high_f1": 0.49382716049382713,
+    "high_auc": 0.9378143642531291,
+    "cohen_kappa": 0.44422358391869676,
+    "confusion_matrix": [
+      [
+        785,
+        39
+      ],
+      [
+        43,
+        40
+      ]
+    ],
+    "confusion_matrix_labels": [
+      "Low",
+      "High"
+    ],
+    "classification_report": {
+      "Low": {
+        "precision": 0.9480676328502415,
+        "recall": 0.9526699029126213,
+        "f1-score": 0.950363196125908,
+        "support": 824.0
+      },
+      "High": {
+        "precision": 0.5063291139240507,
+        "recall": 0.4819277108433735,
+        "f1-score": 0.49382716049382713,
+        "support": 83.0
+      },
+      "accuracy": 0.9095920617420066,
+      "macro avg": {
+        "precision": 0.7271983733871461,
+        "recall": 0.7172988068779974,
+        "f1-score": 0.7220951783098676,
+        "support": 907.0
+      },
+      "weighted avg": {
+        "precision": 0.9076439315593111,
+        "recall": 0.9095920617420066,
+        "f1-score": 0.9085853670658609,
+        "support": 907.0
+      }
+    }
+  },
+  "limitations": [
+    "All supplied rows are marked synthetic; metrics are not real-event validation.",
+    "No Medium examples exist, so this is not a three-class classifier.",
+    "Severity target is derived from inundation_area_sqm, not verified observations.",
+    "Random split does not establish temporal or geographic generalization.",
+    "This model is an experiment and must not be used for emergency decisions."
+  ]
+}

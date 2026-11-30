@@ -1,0 +1,9 @@
+The training script writes lgbm_model.pkl into this folder.
+It uses the numeric features available in the source dataset:
+elevation_m, distance_to_river_m, rainfall_7d_mm, ndvi.
+The API's rainfall_mm input is used as rainfall_7d_mm.
+The current filtered data has no severity-1 examples, so the trained model
+cannot predict Medium until examples in that class are added.
+
+The backend also looks for it in: <project root>, models/ and data/.
+Without the model, only the /predict tab is disabled. The scenario risk index tabs still work.

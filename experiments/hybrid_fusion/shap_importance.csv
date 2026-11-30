@@ -1,0 +1,9 @@
+feature,mean_abs_shap
+spatial_p_high,0.36552425817720596
+spatial_p_medium,0.3386793667569742
+discharge_m3s,0.3129000796449553
+forecast_discharge_m3s_3d,0.30881800720508445
+observed_rain_30d_mm,0.10635925546761799
+observed_rain_7d_mm,0.10360726259555308
+forecast_rainfall_mm_3d,0.061569555045509296
+spatial_flood_x_forecast_rain,0.02842017014663103
