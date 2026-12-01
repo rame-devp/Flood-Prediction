@@ -124,7 +124,7 @@ def main() -> None:
     with ThreadPoolExecutor(max_workers=args.workers) as pool:
         futures = {pool.submit(process_scene, r, grid): r for r in rows}
         for k, fut in enumerate(as_completed(futures), 1):
-            r = futures[fut]
+            r = futures.pop(fut)   # pop frees the scene's arrays; keeping all 3,400 ran the runner out of memory
             try:
                 observed, flooded = fut.result()
             except Exception as exc:  # keep going; record the failure
