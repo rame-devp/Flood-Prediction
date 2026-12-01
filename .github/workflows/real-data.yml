@@ -1,0 +1,75 @@
+# Builds the real dataset (scripts/real_data s00-s07), trains the models, and commits
+# the small outputs back. Runs on GitHub's servers: nothing is downloaded to a local PC.
+name: Real data pipeline
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    defaults:
+      run:
+        working-directory: scripts/real_data
+    env:
+      PYTHONIOENCODING: utf-8
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL && df -h /
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-real.txt
+
+      - run: pip install -r ../../requirements-real.txt
+
+      - name: CHIRPS monthly rainfall
+        # exits 1 for months CHC has not published yet; s05 uses whatever downloaded
+        run: python ../download_chirps.py || true
+
+      - run: python -u s00_study_area.py
+      - run: python -u s01_gfm_flood.py --workers 16
+      - run: python -u s02_terrain.py
+      - run: python -u s03_landcover_population.py
+      - run: python -u s04_osm.py
+      - run: python -u s05_soil_rain.py
+      - run: python -u s06_sentinel2_indices.py
+      - run: python -u s07_assemble.py
+
+      - name: Train models
+        id: train
+        continue-on-error: true
+        run: python -u ../train_real_severity.py
+
+      - name: Keep large outputs as a download
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: real-data-large-outputs
+          path: |
+            data/real/eastern_sl_real_cells.parquet
+            experiments/real_severity/models.joblib
+          if-no-files-found: ignore
+
+      - name: Commit results
+        working-directory: .
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/real experiments/real_severity
+          git reset -q -- '*.parquet' '*.joblib'
+          git diff --cached --stat
+          git commit -m "Real dataset and models from Actions run ${{ github.run_id }}" || exit 0
+          git push
+
+      - name: Fail if training failed
+        if: steps.train.outcome == 'failure'
+        run: exit 1

@@ -72,7 +72,28 @@ def process_scene(row: dict, grid: dict):
         excl = np.nan_to_num(_to_grid(ex_f, etr, ecrs, grid), nan=0.0)
     observed = (np.nan_to_num(valid) >= 0.5) & (excl < 0.5)
     flooded = observed & (np.nan_to_num(flood) >= 0.5)
+    # each scene file is used once; keeping all 3,400+ would fill the CI runner's disk
+    fpath.unlink(missing_ok=True)
+    if row.get("excl"):
+        epath.unlink(missing_ok=True)
     return observed, flooded
+
+
+def list_scenes(path: Path) -> None:
+    """Every GFM scene over the study area, 2015 to 29 Nov 2026 (fixed end so the dataset is reproducible)."""
+    import geopandas as gpd
+    from pystac_client import Client
+
+    bbox = list(gpd.read_file(REAL / "districts.geojson").to_crs(4326).total_bounds)
+    items = Client.open("https://stac.eodc.eu/api/v1").search(
+        collections=["GFM"], bbox=bbox, datetime="2015-01-01/2026-11-29", limit=500).items()
+    href = lambda i, k: i.assets[k].href if k in i.assets else None
+    rows = [{"id": i.id, "dt": i.datetime.isoformat(), "tile": i.properties.get("Equi7Tile"),
+             "flood": href(i, "ensemble_flood_extent"), "excl": href(i, "exclusion_mask"),
+             "refw": href(i, "reference_water_mask"), "flooded_pixels": i.properties.get("flooded_pixels"),
+             "version": i.properties.get("processing:version")} for i in items]
+    path.write_text(json.dumps(rows))
+    print(f"{len(rows)} GFM scenes listed", flush=True)
 
 
 def main() -> None:
@@ -82,7 +103,10 @@ def main() -> None:
     args = ap.parse_args()
 
     grid = load_grid()
+    if not (RAW / "gfm_items.json").exists():
+        list_scenes(RAW / "gfm_items.json")
     rows = json.loads((RAW / "gfm_items.json").read_text())
+    rows = [r for r in rows if r["flood"]]
     rows.sort(key=lambda r: r["dt"])
     if args.limit:
         rows = rows[: args.limit]

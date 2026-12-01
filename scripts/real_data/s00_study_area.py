@@ -12,12 +12,17 @@ import numpy as np
 from rasterio import features
 from rasterio.transform import from_origin
 
-from common import CRS, DISTRICTS, GRID_FILE, RAW, REAL, RES, write_layer
+from common import CRS, DISTRICTS, GRID_FILE, RAW, REAL, RES, download, write_layer
 
 BND = RAW / "boundaries"
+BND_URL = ("https://data.humdata.org/dataset/0bedcaf3-88cd-4591-b9d5-5d3220e26abf/resource/"
+           "ac173fa4-dd42-4be4-aaed-a2e445525865/download/lka_admin_boundaries.geojson.zip")
 
 
 def main() -> None:
+    if not (BND / "lka_admin4.geojson").exists():
+        import zipfile
+        zipfile.ZipFile(download(BND_URL, BND / "lka_admin_boundaries.geojson.zip", timeout=900)).extractall(BND)
     adm2 = gpd.read_file(BND / "lka_admin2.geojson")
     districts = adm2[adm2["adm2_name"].isin(DISTRICTS)][["adm2_name", "adm2_pcode", "geometry"]]
     assert sorted(districts["adm2_name"]) == sorted(DISTRICTS), districts["adm2_name"].tolist()

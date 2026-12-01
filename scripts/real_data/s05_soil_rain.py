@@ -42,13 +42,14 @@ def soil(grid):
 
 
 def rain(grid):
-    files = sorted(glob.glob(str(ROOT / "data" / "chc" / "chirps-monthly" / "chirps-v2.0.*.tif")))
+    files = sorted(glob.glob(str(ROOT / "data" / "chc" / "chirps-monthly" / "chirps-v2.0.*.tif*")))
     months, stack = [], []
     for f in files:
-        m = re.search(r"(\d{4})\.(\d{2})\.tif$", f)
+        m = re.search(r"(\d{4})\.(\d{2})\.tif(\.gz)?$", f)
         if not m:
             continue
-        a = warp_to_grid(f, grid, "bilinear", src_nodata=-9999)
+        # download_chirps.py saves .tif.gz; GDAL reads them without unpacking (~8 GB unpacked)
+        a = warp_to_grid("/vsigzip/" + f if f.endswith(".gz") else f, grid, "bilinear", src_nodata=-9999)
         a[a < 0] = np.nan
         months.append((int(m.group(1)), int(m.group(2))))
         stack.append(a)
