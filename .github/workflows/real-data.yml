@@ -68,6 +68,7 @@ jobs:
           git reset -q -- '*.parquet' '*.joblib'
           git diff --cached --stat
           git commit -m "Real dataset and models from Actions run ${{ github.run_id }}" || exit 0
+          git pull --rebase origin main   # main may have moved during the multi-hour run
           git push
 
       - name: Fail if training failed
