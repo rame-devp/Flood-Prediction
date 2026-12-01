@@ -9,6 +9,17 @@ and Deep Learning Framework*.
 > data are real; the flood-severity labels are synthetic. Do not use outputs for
 > warnings, evacuation or other emergency decisions (proposal Section 12.7).
 
+## Who did what
+
+**Team InnovateNexus:** the research question, the proposal, the choice of study
+area and data sources, the requirement that all data be real (not synthetic),
+the review and testing of the results, and the presentations.
+
+**AI:** the code, data pipeline, models and documentation in this repository were
+implemented with AI coding tools, mainly Anthropic's Claude, following the team's
+proposal and instructions. Commits written this way are marked
+`Co-Authored-By: Claude`.
+
 ## What is real and what is synthetic
 
 | Data | Type | File |
