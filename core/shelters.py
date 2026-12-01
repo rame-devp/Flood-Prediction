@@ -82,18 +82,20 @@ def shelters_with_distance(
     }
 
 
-def district_evac_averages() -> dict[str, dict]:
+def district_hospital_distance() -> dict[str, dict]:
     """The one REAL shelter-related data point per district.
 
-    Mean nearest_evac_km computed from eastern_sl_flood_data.csv.
+    Area-weighted mean distance from every 100 m place to the nearest
+    OpenStreetMap hospital (data/real/web/gn_profiles.csv).
     """
-    summary = data_layer.district_summary()
+    from core import real_data
+
     return {
         district: {
-            "nearest_evac_km_mean": values["nearest_evac_km_mean"],
-            "rows": values["rows"],
-            "source": "eastern_sl_flood_data.csv (synthetic data)",
+            "nearest_hospital_km_mean": values["mean_distance_to_hospital_km"],
+            "gn_divisions": values["gn_divisions"],
+            "source": "OpenStreetMap hospitals, distances from data/real/web/gn_profiles.csv",
             "placeholder": False,
         }
-        for district, values in summary.items()
+        for district, values in real_data.district_summary().items()
     }

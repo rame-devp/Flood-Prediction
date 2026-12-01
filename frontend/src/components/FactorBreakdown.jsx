@@ -30,8 +30,9 @@ export default function FactorBreakdown({ riskIndex }) {
     <section className="card p-6">
       <h2 className="text-lg font-bold text-navy">What adds to the risk</h2>
       <p className="mt-1 text-xs text-muted">
-        Five normalised factors, weighted and summed (0-1). Weights are
-        placeholders - team to confirm.
+        Five normalised factors, weighted and summed (0-1). Rainfall, elevation,
+        distance to river and past floods are real; water level and the weights
+        are placeholders - team to confirm.
       </p>
       <ul className="mt-4 space-y-3" role="img"
         aria-label={`Risk factors: ${rows.map((r) => `${r.label} ${r.value}`).join(", ")}`}>

@@ -1,7 +1,10 @@
 """Data layer for the FloodGuard research prototype.
 
 Read-only helpers around the three synthetic CSVs shipped with this
-project. This module NEVER writes to or modifies those CSVs.
+project (kept for the original experiment and the Streamlit dashboard),
+plus the real CHIRPS daily rainfall used for the dashboard scenarios.
+The website's real flood data lives in core/real_data.py.
+This module NEVER writes to or modifies those CSVs.
 
 Honesty notes enforced here:
   * every row in the data is synthetic (``is_synthetic == True``)
@@ -13,6 +16,7 @@ Honesty notes enforced here:
 
 from __future__ import annotations
 
+from functools import lru_cache
 from pathlib import Path
 
 import pandas as pd
@@ -26,6 +30,7 @@ EASTERN_FLOOD_CSV = PROJECT_ROOT / "eastern_sl_flood_data.csv"
 EASTERN_SEVERITY_CSV = PROJECT_ROOT / "eastern_sl_severity_data.csv"
 RISK_CONFIG_YAML = PROJECT_ROOT / "risk_config.yaml"
 SHELTERS_JSON = PROJECT_ROOT / "shelters.json"
+DAILY_RAINFALL_CSV = PROJECT_ROOT / "data" / "daily" / "chirps_daily_rainfall.csv"
 
 # ---------------------------------------------------------------------
 # Model contract (verified against step4_binary_classification_eastern.py)
@@ -137,19 +142,29 @@ def verify_contract(data: pd.DataFrame | None = None) -> dict:
     }
 
 
-def scenario_rainfall_percentiles() -> dict[str, float]:
-    """Dataset percentiles of ``rainfall_7d_mm`` used by the scenarios.
+def real_7day_rainfall() -> pd.Series:
+    """Every complete 7-day CHIRPS rainfall total at the six towns, 2015 onward (real data)."""
+    data = pd.read_csv(_require(DAILY_RAINFALL_CSV), parse_dates=["date"]).sort_values(["site", "date"])
+    totals = data.groupby("site").rolling("7D", on="date", min_periods=7)["rainfall_mm"].sum()
+    return totals.dropna()
 
-    Normal = p50, Moderate = p75, Heavy = p90, Extreme = p99.
+
+@lru_cache(maxsize=1)
+def scenario_rainfall_percentiles() -> dict[str, float]:
+    """Percentiles of real 7-day CHIRPS rainfall used by the scenarios.
+
+    Normal = p50, Moderate = p75, Heavy = p90, Extreme = p99, plus the
+    observed maximum used to normalise the risk index.
     Climate Change = Extreme x a multiplier that lives in risk_config.yaml.
     """
-    data = load_eastern_data()
-    quantiles = data["rainfall_7d_mm"].quantile([0.50, 0.75, 0.90, 0.99])
+    totals = real_7day_rainfall()
+    quantiles = totals.quantile([0.50, 0.75, 0.90, 0.99])
     return {
         "p50": float(quantiles.loc[0.50]),
         "p75": float(quantiles.loc[0.75]),
         "p90": float(quantiles.loc[0.90]),
         "p99": float(quantiles.loc[0.99]),
+        "max": float(totals.max()),
     }
 
 

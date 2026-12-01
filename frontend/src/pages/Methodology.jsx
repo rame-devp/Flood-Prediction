@@ -4,66 +4,51 @@ import api from "../api.js";
 import Footer from "../components/Footer.jsx";
 import RiskMatrix from "../components/RiskMatrix.jsx";
 
+const CLASS_COLORS = { Low: "#7fd1b0", Medium: "#e8c66a", High: "#f0975a" };
+const fmt = (v, digits = 3) => (v === null || v === undefined ? "—" : Number(v).toFixed(digits));
+
 /* ------------------------------------------------------------------
-   Small chart helpers (SVG only - no chart library, no hotlinked imgs)
+   Small chart helpers (SVG/HTML only - no chart library, no hotlinked imgs)
    ------------------------------------------------------------------ */
 function ConfusionMatrix({ matrix, labels }) {
-  const [[tn, fp], [fn, tp]] = matrix;
-  const cells = [
-    { value: tn, label: "True No Flood, predicted No Flood", tone: "#7fd1b0" },
-    { value: fp, label: "True No Flood, predicted Flood (false alarm)", tone: "#8fb4d9" },
-    { value: fn, label: "True Flood, predicted No Flood (missed)", tone: "#E5736A" },
-    { value: tp, label: "True Flood, predicted Flood", tone: "#E8A33D" },
-  ];
   return (
     <figure>
-      <div className="grid grid-cols-2 gap-2" role="img"
-        aria-label={`Confusion matrix: ${cells.map((c) => c.label + " " + c.value).join("; ")}`}>
-        {cells.map((cell) => (
-          <div
-            key={cell.label}
-            className="rounded-xl border border-white/60 p-4 text-center"
-            style={{ background: `${cell.tone}33` }}
-          >
-            <div className="text-2xl font-bold text-navy">{cell.value}</div>
-            <div className="mt-1 text-[11px] leading-4 text-muted">{cell.label}</div>
-          </div>
-        ))}
+      <div className="overflow-x-auto">
+        <table className="w-full text-center text-sm" aria-label="Confusion matrix, rows actual, columns predicted">
+          <thead>
+            <tr className="text-xs text-muted">
+              <th scope="col" className="py-2 text-left">Actual ↓ / Predicted →</th>
+              {labels.map((label) => (
+                <th key={label} scope="col" className="py-2">{label}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {matrix.map((row, i) => (
+              <tr key={labels[i]} className="border-t border-panel">
+                <th scope="row" className="py-2 text-left text-xs font-medium text-ink">{labels[i]}</th>
+                {row.map((value, j) => (
+                  <td
+                    key={labels[j]}
+                    className={`py-2 font-semibold ${i === j ? "text-navy" : "text-muted"}`}
+                    style={i === j ? { background: `${CLASS_COLORS[labels[i]]}33` } : undefined}
+                  >
+                    {value.toLocaleString()}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
       <figcaption className="mt-2 text-[11px] text-muted">
-        Rows = actual, columns = predicted. Held-out test set (30% of 3,022 rows).
+        Held-out spatial test set: 10 km blocks the model never saw in training.
       </figcaption>
     </figure>
   );
 }
 
-function RocCurve({ curve, auc }) {
-  const size = 260;
-  const pad = 28;
-  const toPath = (xs, ys) =>
-    xs.map((x, i) =>
-      `${i === 0 ? "M" : "L"}${(pad + x * (size - pad * 2)).toFixed(1)},${(size - pad - ys[i] * (size - pad * 2)).toFixed(1)}`
-    ).join(" ");
-
-  return (
-    <figure>
-      <svg width="100%" viewBox={`0 0 ${size} ${size}`} role="img"
-        aria-label={`ROC curve with area under curve ${auc}`}>
-        <rect x={pad} y={pad} width={size - pad * 2} height={size - pad * 2} fill="#12141b" stroke="rgba(255,255,255,0.12)" />
-        <path d={toPath([0, 1], [0, 1])} stroke="#818891" strokeDasharray="4 4" fill="none" />
-        <path d={toPath(curve.fpr, curve.tpr)} stroke="#c9a7e8" strokeWidth="2.5" fill="none" />
-        <text x={size / 2} y={size - 6} fontSize="11" textAnchor="middle" fill="#d9d6e3">False positive rate</text>
-        <text x={12} y={size / 2} fontSize="11" textAnchor="middle" fill="#d9d6e3"
-          transform={`rotate(-90 12 ${size / 2})`}>True positive rate</text>
-      </svg>
-      <figcaption className="mt-1 text-[11px] text-muted">
-        Measured on the held-out test set. AUC = {auc}.
-      </figcaption>
-    </figure>
-  );
-}
-
-function BarChart({ data, caption, unit = "" }) {
+function BarChart({ data, caption, unit = "", digits = 0 }) {
   const max = Math.max(...data.map((d) => d.value)) || 1;
   return (
     <figure>
@@ -71,7 +56,7 @@ function BarChart({ data, caption, unit = "" }) {
         aria-label={`${caption}: ${data.map((d) => `${d.label} ${d.value}${unit}`).join(", ")}`}>
         {data.map((item) => (
           <li key={item.label} className="flex items-center gap-3 text-xs">
-            <span className="w-40 shrink-0 text-right text-ink">{item.label}</span>
+            <span className="w-40 shrink-0 break-words text-right text-ink">{item.label}</span>
             <span className="h-4 flex-1 overflow-hidden rounded-full bg-panel">
               <span
                 className="block h-full rounded-full"
@@ -79,7 +64,7 @@ function BarChart({ data, caption, unit = "" }) {
               />
             </span>
             <span className="w-20 shrink-0 font-semibold text-navy">
-              {item.value.toLocaleString()}
+              {item.value.toLocaleString(undefined, { maximumFractionDigits: digits })}
             </span>
           </li>
         ))}
@@ -89,64 +74,18 @@ function BarChart({ data, caption, unit = "" }) {
   );
 }
 
-const METRIC_LABELS = [
+const MODEL_COLUMNS = [
+  ["f1_macro", "Macro-F1"],
   ["accuracy", "Accuracy"],
-  ["precision", "Precision"],
-  ["recall", "Recall"],
-  ["f1", "F1-Score"],
-  ["csi", "Critical Success Index (CSI)"],
-  ["auc", "AUC"],
   ["kappa", "Kappa"],
+  ["auc_ovr_macro", "AUC (OvR)"],
+  ["csi_flood", "CSI (flood)"],
+  ["brier_multiclass", "Brier"],
 ];
 
 const IMAGE_DESCRIPTIONS = {
-  "step4_eastern_confusion_matrix.png": "Confusion matrix from step4 (LightGBM binary classification).",
-  "step4_eastern_roc_curve.png": "ROC curve from step4 (LightGBM binary classification).",
-  "step6_severity_confusion_matrix.png": "Confusion matrix from step6 (severity classification).",
-  "step6_severity_feature_importance.png": "Split importance of the top 15 features from step6.",
-  "step9_eastern_shap_summary.png": "SHAP summary plot from step9: mean absolute SHAP values per feature.",
-  "step3_eastern_validation_roc.png": "Validation ROC curve produced by step3.",
+  "shap_importance.png": "SHAP importance of each real factor for the LightGBM severity model.",
 };
-
-function SpatialEvalCard({ data }) {
-  if (!data) return null;
-  const { avg_f1, avg_auc, per_district } = data;
-  const random_f1 = 0.529; // Baseline from the main model
-  const drop = ((random_f1 - avg_f1) / random_f1) * 100;
-
-  return (
-    <section className="card p-6">
-      <h2 className="text-lg font-bold text-navy">Spatial Generalization</h2>
-      <p className="mt-1 text-xs text-muted">
-        Transferability test: training on two districts and testing on the third.
-      </p>
-      <div className="mt-4 grid gap-4 sm:grid-cols-2">
-        <div className="rounded-xl bg-panel p-4 text-center">
-          <div className="text-xs font-medium text-muted uppercase tracking-wider">
-            Avg Spatial F1
-          </div>
-          <div className="text-2xl font-bold text-navy">{avg_f1}</div>
-        </div>
-        <div className="rounded-xl bg-panel p-4 text-center">
-          <div className="text-xs font-medium text-muted uppercase tracking-wider">
-            Performance Drop
-          </div>
-          <div className={`text-2xl font-bold ${drop > 10 ? "text-alert-urgent-ink" : "text-navy"}`}>
-            {drop.toFixed(1)}%
-          </div>
-        </div>
-      </div>
-      <div className="mt-4 space-y-2">
-        {Object.entries(per_district).map(([dist, res]) => (
-          <div key={dist} className="flex items-center justify-between text-xs border-b border-panel py-1">
-            <span className="text-ink">{dist}</span>
-            <span className="font-semibold text-navy">F1: {res.f1.toFixed(3)} | AUC: {res.auc.toFixed(3)}</span>
-          </div>
-        ))}
-      </div>
-    </section>
-  );
-}
 
 export default function Methodology({ config }) {
   const [data, setData] = useState(null);
@@ -183,9 +122,9 @@ export default function Methodology({ config }) {
   }
 
   const metrics = data.metrics;
-  const kurugama = metrics.kurugama_2024;
-  const confusion = metrics.confusion_matrix;
-  const spatialData = data.spatial_eval;
+  const best = metrics.best_model_results;
+  const lodo = metrics.leave_one_district_out;
+  const dataset = data.dataset;
 
   return (
     <>
@@ -195,153 +134,207 @@ export default function Methodology({ config }) {
         </p>
         <h1 className="mt-3 text-3xl font-bold text-navy">Methodology</h1>
         <p className="mt-2 max-w-3xl text-sm leading-6 text-ink">
-          Everything on this page comes from the project scripts, the trained
-          model or the CSVs. Nothing is estimated by hand.
+          Everything on this page is read from the real-data pipeline and the
+          models trained on it. No synthetic rows are used, and nothing is
+          estimated by hand.
         </p>
 
-        {/* ---------------- Metrics table ---------------- */}
-        <section id="performance" className="mt-8 card p-6">
-          <h2 className="text-xl font-bold text-navy">Model performance</h2>
+        {/* ---------------- Dataset ---------------- */}
+        <section id="dataset" className="mt-8 card p-6">
+          <h2 className="text-xl font-bold text-navy">The real dataset</h2>
           <p className="mt-1 text-sm text-muted">
-            LightGBM - rainfall-only (rainfall_7d_mm, monthly_rainfall_mm),
-            n_estimators 250, learning_rate 0.05, random_state 42, n_jobs 1,
-            70/30 stratified split on eastern_sl_flood_data.csv.
+            One row is one 100 m × 100 m place in Ampara, Batticaloa or Trincomalee.
+            Places in permanent water, or seen by fewer than {dataset.min_observations} radar
+            passes, are left out.
+          </p>
+          <div className="mt-4 grid gap-3 sm:grid-cols-4">
+            {[
+              ["Places (100 m)", dataset.cells],
+              ["GN divisions", dataset.gn_divisions],
+              ["Training rows", dataset.training_rows],
+              ["Factors", dataset.factors.length],
+            ].map(([label, value]) => (
+              <div key={label} className="rounded-xl bg-panel p-3">
+                <p className="text-xs text-muted">{label}</p>
+                <p className="text-2xl font-bold text-navy">{value.toLocaleString()}</p>
+              </div>
+            ))}
+          </div>
+          <p className="mt-4 rounded-lg bg-panel px-3 py-2 text-xs leading-5 text-ink">
+            <strong>Severity label:</strong> Low = never seen flooded; Medium = flooded on 1 to{" "}
+            {metrics.medium_high_cutoff_flood_days} satellite dates; High = flooded on more dates
+            (the cut-off is the median for flooded places). Source: Copernicus Global Flood
+            Monitoring, every Sentinel-1 pass 2015–2026.
           </p>
 
-          <div className="mt-4 overflow-x-auto">
+          <div className="mt-5 overflow-x-auto">
             <table className="w-full min-w-[560px] text-sm">
-              <caption className="sr-only">
-                Test-set metrics compared with the reference run and with Kurugama et al. (2024)
-              </caption>
+              <caption className="sr-only">Data sources</caption>
               <thead>
                 <tr className="border-b border-panel text-left text-xs uppercase tracking-wide text-muted">
-                  <th scope="col" className="py-2">Metric</th>
-                  <th scope="col" className="py-2">This model</th>
-                  <th scope="col" className="py-2">Reference run</th>
-                  <th scope="col" className="py-2">Kurugama et al. (2024)</th>
+                  <th scope="col" className="py-2">What</th>
+                  <th scope="col" className="py-2">Source</th>
+                  <th scope="col" className="py-2">Licence</th>
                 </tr>
               </thead>
               <tbody>
-                {METRIC_LABELS.map(([key, label]) => (
-                  <tr key={key} className="border-b border-panel/60">
-                    <th scope="row" className="py-2.5 font-medium text-ink">{label}</th>
-                    <td className="py-2.5 font-semibold text-navy">
-                      {metrics[key] !== undefined ? metrics[key].toFixed(3) : "—"}
-                    </td>
-                    <td className="py-2.5 text-muted">
-                      {metrics.reference && metrics.reference[key] !== undefined
-                        ? metrics.reference[key].toFixed(3)
-                        : "—"}
-                    </td>
-                    <td className="py-2.5 text-muted">
-                      {kurugama[key] !== undefined ? kurugama[key].toFixed(3) : "—"}
-                    </td>
+                {data.data_sources.map((row) => (
+                  <tr key={row.group} className="border-b border-panel/60">
+                    <th scope="row" className="py-2 pr-3 text-left font-medium text-ink">{row.group}</th>
+                    <td className="py-2 pr-3 text-ink">{row.source}</td>
+                    <td className="py-2 text-muted">{row.licence}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
+        </section>
 
-          <div className="mt-6 overflow-x-auto">
-            <h3 className="mb-3 text-sm font-bold text-navy">Per-Class Performance</h3>
-            <table className="w-full text-xs">
-              <thead className="text-left text-muted">
-                <tr className="border-b border-panel">
-                  <th className="py-2">Class</th>
-                  <th className="py-2">Precision</th>
-                  <th className="py-2">Recall</th>
-                  <th className="py-2">F1-Score</th>
-                  <th className="py-2">Support</th>
+        {/* ---------------- Models ---------------- */}
+        <section id="performance" className="mt-6 card p-6">
+          <h2 className="text-xl font-bold text-navy">Model performance</h2>
+          <p className="mt-1 text-sm text-muted">
+            {metrics.validation.test}; grid search with {metrics.validation.cv}. Neighbouring
+            100 m places are nearly identical, so a random split would overstate skill.
+            Train rows {metrics.validation.train_rows.toLocaleString()}, test rows{" "}
+            {metrics.validation.test_rows.toLocaleString()}.
+          </p>
+
+          <div className="mt-4 overflow-x-auto">
+            <table className="w-full min-w-[640px] text-sm">
+              <caption className="sr-only">Test-set metrics for the five severity models</caption>
+              <thead>
+                <tr className="border-b border-panel text-left text-xs uppercase tracking-wide text-muted">
+                  <th scope="col" className="py-2">Model</th>
+                  {MODEL_COLUMNS.map(([key, label]) => (
+                    <th key={key} scope="col" className="py-2">{label}</th>
+                  ))}
                 </tr>
               </thead>
               <tbody>
-                {Object.entries(metrics.per_class || {}).map(([cls, m]) => {
-                  if (cls === "accuracy") return null;
-                  return (
-                    <tr key={cls} className="border-b border-panel/40">
-                      <td className="py-2 font-medium text-ink">
-                        {cls === "0" ? "No Flood" : cls === "1" ? "Flood" : cls}
-                      </td>
-                      <td className="py-2">{m.precision.toFixed(3)}</td>
-                      <td className="py-2">{m.recall.toFixed(3)}</td>
-                      <td className="py-2">{m["f1-score"].toFixed(3)}</td>
-                      <td className="py-2 text-muted">{m.support}</td>
-                    </tr>
-                  );
-                })}
+                {metrics.models.map((row) => (
+                  <tr key={row.model} className="border-b border-panel/60">
+                    <th scope="row" className="py-2.5 text-left font-medium text-ink">
+                      {row.model}
+                      {row.model === metrics.best_model && (
+                        <span className="ml-2 rounded bg-teal/30 px-2 py-0.5 text-[10px] font-bold uppercase text-navy">best</span>
+                      )}
+                    </th>
+                    {MODEL_COLUMNS.map(([key]) => (
+                      <td key={key} className="py-2.5 text-navy">{fmt(row[key])}</td>
+                    ))}
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>
-
-          <p className="mt-3 rounded-lg bg-panel px-3 py-2 text-xs text-ink">
-
-            {kurugama.note}
+          <p className="mt-2 text-[11px] text-muted">
+            CSI counts Medium and High together as "flood". Brier: lower is better. The map uses{" "}
+            {metrics.map_model} (best tree model).
           </p>
 
-          <div className="mt-4 rounded-xl border border-warn/30 bg-warn-soft px-4 py-3 text-xs leading-5 text-warn">
-            <strong>Recall warning:</strong> {metrics.recall_warning}
-          </div>
-        </section>
-
-        {/* ---------------- Confusion + ROC ---------------- */}
-        <section className="mt-6 grid gap-6 lg:grid-cols-2">
-          <div className="card p-6">
-            <h2 className="text-lg font-bold text-navy">Confusion matrix</h2>
-            <p className="mt-1 mb-3 text-xs text-muted">
-              Counts [[{confusion[0][0]}, {confusion[0][1]}], [{confusion[1][0]}, {confusion[1][1]}]]
-            </p>
-            <ConfusionMatrix matrix={confusion} labels={["No Flood", "Flood"]} />
-          </div>
-
-          <div className="card p-6">
-            <h2 className="text-lg font-bold text-navy">ROC curve (interactive)</h2>
-            <div className="mt-3">
-              <RocCurve curve={metrics.roc_curve} auc={metrics.auc} />
+          <div className="mt-6 grid gap-6 lg:grid-cols-2">
+            <div>
+              <h3 className="mb-3 text-sm font-bold text-navy">Confusion matrix: {metrics.best_model}</h3>
+              <ConfusionMatrix matrix={best.confusion_matrix} labels={metrics.class_names} />
+            </div>
+            <div className="overflow-x-auto">
+              <h3 className="mb-3 text-sm font-bold text-navy">Per-class performance: {metrics.best_model}</h3>
+              <table className="w-full text-xs">
+                <thead className="text-left text-muted">
+                  <tr className="border-b border-panel">
+                    <th className="py-2">Class</th>
+                    <th className="py-2">Precision</th>
+                    <th className="py-2">Recall</th>
+                    <th className="py-2">F1</th>
+                    <th className="py-2">Support</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {metrics.class_names.map((cls) => {
+                    const m = best.per_class[cls];
+                    return (
+                      <tr key={cls} className="border-b border-panel/40">
+                        <td className="py-2 font-medium text-ink">{cls}</td>
+                        <td className="py-2">{fmt(m.precision)}</td>
+                        <td className="py-2">{fmt(m.recall)}</td>
+                        <td className="py-2">{fmt(m["f1-score"])}</td>
+                        <td className="py-2 text-muted">{m.support.toLocaleString()}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
           </div>
         </section>
 
-        {/* ---------------- Class balance ---------------- */}
+        {/* ---------------- Spatial transfer ---------------- */}
+        <section className="mt-6 card p-6">
+          <h2 className="text-lg font-bold text-navy">Leave-one-district-out</h2>
+          <p className="mt-1 text-xs text-muted">
+            Train on two districts, test on the third: does the model work in a district it never saw?
+          </p>
+          <div className="mt-4 overflow-x-auto">
+            <table className="w-full min-w-[560px] text-xs">
+              <thead className="text-left text-muted">
+                <tr className="border-b border-panel">
+                  <th className="py-2">Held-out district</th>
+                  {Object.keys(Object.values(lodo)[0] || {}).map((model) => (
+                    <th key={model} className="py-2">{model} (F1)</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {Object.entries(lodo).map(([district, models]) => (
+                  <tr key={district} className="border-b border-panel/40">
+                    <td className="py-2 font-medium text-ink">{district}</td>
+                    {Object.entries(models).map(([model, r]) => (
+                      <td key={model} className="py-2 text-navy">{fmt(r.f1_macro)}</td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        {/* ---------------- Classes + drivers ---------------- */}
         <section className="mt-6 grid gap-6 lg:grid-cols-2">
           <div className="card p-6">
-            <h2 className="text-lg font-bold text-navy">Class imbalance</h2>
+            <h2 className="text-lg font-bold text-navy">Severity classes</h2>
             <div className="mt-4">
               <BarChart
-                data={[
-                  { label: "No flood", value: data.class_balance.No, color: "#7fd1b0" },
-                  { label: "Flood", value: data.class_balance.Yes, color: "#E5736A" },
-                ]}
-                caption="flood_occurrence_current_event (3,022 Eastern rows, all synthetic)"
+                data={metrics.class_names.map((cls) => ({
+                  label: cls, value: metrics.class_counts[cls] || 0, color: CLASS_COLORS[cls],
+                }))}
+                caption="Every 100 m place in the dataset"
               />
             </div>
             <div className="mt-5">
               <BarChart
-                data={[
-                  { label: "Severity Low", value: data.severity_counts.Low, color: "#7fd1b0" },
-                  { label: "Severity Medium", value: data.severity_counts.Medium, color: "#666D76" },
-                  { label: "Severity High", value: data.severity_counts.High, color: "#E5736A" },
-                ]}
-                caption={"Severity derived from inundation_area_sqm: " + data.severity.rule}
+                data={metrics.class_names.map((cls) => ({
+                  label: cls, value: dataset.training_class_counts[cls] || 0, color: CLASS_COLORS[cls],
+                }))}
+                caption="Class-stratified training sample"
               />
             </div>
-            <p className="mt-3 rounded-lg bg-panel px-3 py-2 text-xs text-ink">
-              {data.severity.note}
-            </p>
           </div>
 
           <div className="card p-6">
-            <h2 className="text-lg font-bold text-navy">Feature importance</h2>
+            <h2 className="text-lg font-bold text-navy">What drives the prediction</h2>
             <p className="mt-1 text-xs text-muted">
               {data.feature_importance.importance_type} - {data.feature_importance.source}
             </p>
             <div className="mt-4">
               <BarChart
-                data={data.feature_importance.factors.slice(0, 8).map((f) => ({
+                data={data.feature_importance.factors.slice(0, 10).map((f) => ({
                   label: f.feature,
-                  value: Math.round(f.importance),
+                  value: f.importance,
                   color: "#c9a7e8",
                 }))}
-                caption="Split counts across the 2 rainfall inputs"
+                caption="Top 10 real factors"
+                digits={3}
               />
             </div>
           </div>
@@ -351,8 +344,9 @@ export default function Methodology({ config }) {
         <section className="mt-6 card p-6">
           <h2 className="text-lg font-bold text-navy">Risk index across scenarios</h2>
           <p className="mt-1 text-xs text-muted">
-            Team-heuristic index for all six towns under all five scenarios. Values
-            come from /api/risk-matrix (risk_config.yaml, placeholders).
+            Team-heuristic index for the six towns under five rainfall scenarios. Inputs are real
+            (CHIRPS rainfall percentiles, elevation, distance to river and past floods around each
+            town); weights, thresholds and water level are placeholders in risk_config.yaml.
           </p>
           <div className="mt-4">
             <RiskMatrix />
@@ -360,40 +354,37 @@ export default function Methodology({ config }) {
         </section>
 
         {/* ---------------- Result PNGs ---------------- */}
-        <section className="mt-6 card p-6">
-          <h2 className="text-lg font-bold text-navy">Result images from the scripts</h2>
-          <p className="mt-1 text-xs text-muted">
-            Original PNGs produced by steps 3, 4, 6 and 9 - served read-only,
-            never modified.
-          </p>
-          <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {data.result_images.map((name) => (
-              <figure key={name} className="rounded-xl border border-panel p-2">
-                <img
-                  src={`/static/${name}`}
-                  alt={IMAGE_DESCRIPTIONS[name] || `Result image ${name}`}
-                  loading="lazy"
-                  className="w-full rounded-lg bg-white"
-                />
-                <figcaption className="mt-2 break-words text-[11px] text-muted">
-                  {name}
-                </figcaption>
-              </figure>
-            ))}
-          </div>
-        </section>
+        {data.result_images.length > 0 && (
+          <section className="mt-6 card p-6">
+            <h2 className="text-lg font-bold text-navy">Result images</h2>
+            <p className="mt-1 text-xs text-muted">
+              Produced by scripts/train_real_severity.py, served read-only.
+            </p>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              {data.result_images.map((name) => (
+                <figure key={name} className="rounded-xl border border-panel p-2">
+                  <img
+                    src={`/static/${name}`}
+                    alt={IMAGE_DESCRIPTIONS[name] || `Result image ${name}`}
+                    loading="lazy"
+                    className="w-full rounded-lg bg-white"
+                  />
+                  <figcaption className="mt-2 break-words text-[11px] text-muted">{name}</figcaption>
+                </figure>
+              ))}
+            </div>
+          </section>
+        )}
 
         {/* ---------------- Pipeline ---------------- */}
         <section className="mt-6 card p-6">
-          <h2 className="text-lg font-bold text-navy">10-step pipeline</h2>
+          <h2 className="text-lg font-bold text-navy">Pipeline</h2>
           <ol className="mt-4 space-y-3">
             {data.pipeline.map((step) => (
               <li key={step.step} className="flex gap-3">
                 <span
                   className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-bold ${
-                    step.status === "done"
-                      ? "bg-teal text-storm"
-                      : "bg-panel text-muted"
+                    step.status === "done" ? "bg-teal text-storm" : "bg-panel text-muted"
                   }`}
                   aria-hidden="true"
                 >
@@ -404,9 +395,7 @@ export default function Methodology({ config }) {
                     {step.name}{" "}
                     <span
                       className={`ml-1 rounded px-2 py-0.5 text-[10px] font-bold uppercase ${
-                        step.status === "done"
-                          ? "bg-teal/30 text-navy"
-                          : "bg-warn-soft text-warn"
+                        step.status === "done" ? "bg-teal/30 text-navy" : "bg-warn-soft text-warn"
                       }`}
                     >
                       {step.status}
@@ -433,9 +422,7 @@ export default function Methodology({ config }) {
 
           <div className="card p-6">
             <h2 className="text-lg font-bold text-navy">Planned / future work</h2>
-            <p className="mt-1 text-xs text-muted">
-              Not built and out of scope for this demo.
-            </p>
+            <p className="mt-1 text-xs text-muted">Not built yet.</p>
             <ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-ink">
               {data.planned_work.map((item) => (
                 <li key={item}>{item}</li>
@@ -452,16 +439,6 @@ export default function Methodology({ config }) {
               <li key={ref.citation} className="border-l-4 border-teal pl-4">
                 <p className="text-sm font-medium text-ink">{ref.citation}</p>
                 <p className="mt-1 text-xs text-muted">{ref.note}</p>
-                {ref.our_values && (
-                  <div className="mt-2 flex flex-wrap gap-3 text-xs">
-                    <span className="rounded bg-panel px-2 py-1">
-                      Ours: F1 {ref.our_values.f1}, AUC {ref.our_values.auc}, Kappa {ref.our_values.kappa}
-                    </span>
-                    <span className="rounded bg-panel px-2 py-1">
-                      Theirs: F1 {ref.their_values.f1}, AUC {ref.their_values.auc}, Kappa {ref.their_values.kappa}
-                    </span>
-                  </div>
-                )}
               </li>
             ))}
           </ul>

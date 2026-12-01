@@ -38,14 +38,11 @@ def _town_coords(location: str) -> tuple[float, float, str]:
 
 
 def _classify_scenario(rainfall_7d: float) -> str:
-    """Map an observed 7-day rainfall total to the nearest scenario."""
-    from core import risk_index as risk
+    """Map an observed 7-day rainfall total to the scenario of the same real CHIRPS percentile."""
+    from core import data as data_layer
 
-    refs = risk.load_config().get("scenario_percentiles_reference", {})
-    p50 = float(refs.get("p50", 69.1))
-    p75 = float(refs.get("p75", 113.3))
-    p90 = float(refs.get("p90", 159.79))
-    p99 = float(refs.get("p99", 241.411))
+    refs = data_layer.scenario_rainfall_percentiles()
+    p75, p90, p99 = refs["p75"], refs["p90"], refs["p99"]
     if rainfall_7d >= p99:
         return "Extreme"
     if rainfall_7d >= p90:

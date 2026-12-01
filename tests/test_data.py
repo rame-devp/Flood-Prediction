@@ -69,13 +69,19 @@ def test_rainfall_feature_bounds_known():
         assert bounds["numeric"][col]["max"] > bounds["numeric"][col]["min"]
 
 
-def test_scenario_percentiles():
+def test_scenario_percentiles_come_from_real_chirps():
     pct = data_layer.scenario_rainfall_percentiles()
-    assert abs(pct["p50"] - 69.1) < 0.01
-    assert abs(pct["p75"] - 113.3) < 0.01
-    assert abs(pct["p90"] - 159.79) < 0.01
-    assert abs(pct["p99"] - 241.411) < 0.01
-    assert pct["p50"] < pct["p75"] < pct["p90"] < pct["p99"]
+    assert abs(pct["p50"] - 10.284) < 0.01
+    assert abs(pct["p75"] - 37.954) < 0.01
+    assert abs(pct["p90"] - 89.327) < 0.01
+    assert abs(pct["p99"] - 227.305) < 0.01
+    assert abs(pct["max"] - 508.6) < 0.01
+    assert pct["p50"] < pct["p75"] < pct["p90"] < pct["p99"] < pct["max"]
+
+
+def test_7day_rainfall_windows_are_complete():
+    # 6 towns x every day with 6 earlier days present (checked independently on 2026-12-01)
+    assert len(data_layer.real_7day_rainfall()) == 25710
 
 
 def test_district_summary_is_real_data():

@@ -227,7 +227,7 @@ export default function Hero({ config, location, setLocation, scenario, dashboar
               See the January 2024 floods
             </a>
             <a href="#predict" className="ghost-button px-6 py-3 text-sm sm:text-base">
-              Try a prediction
+              Check a place
             </a>
           </div>
         </div>

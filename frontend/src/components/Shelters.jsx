@@ -3,7 +3,7 @@
  *
  * Ships ONLY placeholder entries. Buttons stay disabled with a tooltip,
  * no addresses or phone numbers are shown, and one real data point per
- * district (mean nearest_evac_km from the CSV) is displayed alongside.
+ * district (mean distance to the nearest OpenStreetMap hospital) is displayed alongside.
  */
 export default function Shelters({ dashboard, loading }) {
   const sheltersData = dashboard?.shelters;
@@ -90,20 +90,21 @@ export default function Shelters({ dashboard, loading }) {
         </div>
       )}
 
-      {/* One real data point per district from the CSV */}
+      {/* One real data point per district */}
       <div className="mt-6 rounded-2xl bg-panel p-5">
         <h3 className="text-sm font-semibold text-navy">
-          Average distance to the nearest evacuation point, by district
+          Average distance to the nearest hospital, by district
         </h3>
         <p className="mt-1 text-[11px] text-muted">
-          Real statistic from eastern_sl_flood_data.csv (all rows synthetic).
+          Real statistic: every 100 m place in the district, measured to the
+          nearest OpenStreetMap hospital.
         </p>
         <dl className="mt-3 grid gap-3 sm:grid-cols-3">
           {Object.entries(districtSummary).map(([district, values]) => (
             <div key={district} className="rounded-xl border border-white/10 bg-white/5 p-3">
               <dt className="text-xs font-medium text-muted">{district}</dt>
               <dd className="mt-1 text-xl font-bold text-navy">
-                {values.nearest_evac_km_mean.toFixed(2)}{" "}
+                {values.nearest_hospital_km_mean.toFixed(2)}{" "}
                 <span className="text-xs font-semibold text-muted">km</span>
               </dd>
             </div>
