@@ -96,8 +96,8 @@ export default function Shelters({ dashboard, loading }) {
           Average distance to the nearest hospital, by district
         </h3>
         <p className="mt-1 text-[11px] text-muted">
-          Real statistic: every 100 m place in the district, measured to the
-          nearest OpenStreetMap hospital.
+          Real statistic: each GN division's median distance to the nearest
+          OpenStreetMap hospital, averaged over the district by area.
         </p>
         <dl className="mt-3 grid gap-3 sm:grid-cols-3">
           {Object.entries(districtSummary).map(([district, values]) => (

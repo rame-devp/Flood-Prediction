@@ -85,8 +85,8 @@ def shelters_with_distance(
 def district_hospital_distance() -> dict[str, dict]:
     """The one REAL shelter-related data point per district.
 
-    Area-weighted mean distance from every 100 m place to the nearest
-    OpenStreetMap hospital (data/real/web/gn_profiles.csv).
+    Each GN division's median distance to the nearest OpenStreetMap
+    hospital, averaged over the district by area (data/real/web/gn_profiles.csv).
     """
     from core import real_data
 

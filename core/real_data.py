@@ -33,7 +33,7 @@ SOURCE_NOTE = (
 )
 LIMITATIONS = [
     "Flood labels are satellite-observed flooding: Sentinel-1 passes every 6-12 days, so a flood that drains between passes is missed. Flood days are a lower bound.",
-    "Radar cannot map water under dense forest, inside dense built-up areas or in radar shadow; those pixels are excluded, so towns may look drier than they are.",
+    "Copernicus GFM excludes places where radar cannot reliably see flooding (dense vegetation, urban areas, sand, radar shadow, terrain distortion). That is most of the forested and hilly land, so the dataset covers the lowlands where floods can be observed, and towns may look drier than they are.",
     "Severity means flood frequency (how often a place was seen flooded), not water depth or damage. No open depth or damage records exist for the region.",
     "The Copernicus DEM is a surface model (it includes trees and buildings), which raises heights slightly in forest and towns.",
     "OpenStreetMap may miss rural roads and clinics.",
@@ -132,7 +132,8 @@ def model_comparison() -> list[dict]:
 
 
 def district_summary() -> dict[str, dict]:
-    """Per district: GN divisions, area, share of area ever seen flooded, mean flood days."""
+    """Per district: GN divisions, area, share of area ever seen flooded, mean flood days,
+    and the area-weighted average of each division's median distance to a hospital."""
     p = profiles()
     out = {}
     for district, g in p.groupby("district"):
