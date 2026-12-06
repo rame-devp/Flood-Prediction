@@ -4,9 +4,15 @@ name: Real data pipeline
 
 on:
   workflow_dispatch:
+    inputs:
+      from_run:
+        description: "Resume at step 7 using the layers saved by this earlier run id (blank = full rebuild)"
+        required: false
+        default: ""
 
 permissions:
   contents: write
+  actions: read
 
 jobs:
   build:
@@ -32,16 +38,44 @@ jobs:
       - run: pip install -r ../../requirements-real.txt
 
       - name: CHIRPS monthly rainfall
+        if: inputs.from_run == ''
         # exits 1 for months CHC has not published yet; s05 uses whatever downloaded
         run: python ../download_chirps.py || true
 
-      - run: python -u s00_study_area.py
-      - run: python -u s01_gfm_flood.py --workers 16
-      - run: python -u s02_terrain.py
-      - run: python -u s03_landcover_population.py
-      - run: python -u s04_osm.py
-      - run: python -u s05_soil_rain.py
-      - run: python -u s06_sentinel2_indices.py
+      - if: inputs.from_run == ''
+        run: python -u s00_study_area.py
+      - if: inputs.from_run == ''
+        run: python -u s01_gfm_flood.py --workers 16
+      - if: inputs.from_run == ''
+        run: python -u s02_terrain.py
+      - if: inputs.from_run == ''
+        run: python -u s03_landcover_population.py
+      - if: inputs.from_run == ''
+        run: python -u s04_osm.py
+      - if: inputs.from_run == ''
+        run: python -u s05_soil_rain.py
+      - if: inputs.from_run == ''
+        run: python -u s06_sentinel2_indices.py
+
+      # Steps 0-6 take ~1.5 h; keep their output so a later failure can resume at step 7
+      - name: Keep layers for resuming
+        if: inputs.from_run == ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: real-data-layers
+          path: |
+            data/real/
+            !data/real/raw/
+
+      - name: Restore layers from an earlier run
+        if: inputs.from_run != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: real-data-layers
+          path: data/real
+          run-id: ${{ inputs.from_run }}
+          github-token: ${{ github.token }}
+
       - run: python -u s07_assemble.py
 
       - name: Train models
