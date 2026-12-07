@@ -53,6 +53,9 @@ def rain(grid):
         a[a < 0] = np.nan
         months.append((int(m.group(1)), int(m.group(2))))
         stack.append(a)
+    # a partial download would silently skew the rainfall statistics, so require every full year
+    missing = sorted({(y, mm) for y in range(2015, 2026) for mm in range(1, 13)} - set(months))
+    assert not missing, f"CHIRPS download incomplete: {len(missing)} months missing, e.g. {missing[:4]}"
     stack = np.stack(stack)
     years = np.array([y for y, _ in months])
     mon = np.array([mm for _, mm in months])

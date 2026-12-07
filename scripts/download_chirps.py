@@ -7,6 +7,7 @@ Download only - no processing. Run in background; progress is written to
 data/chc/download.log.
 """
 import os
+import socket
 import sys
 import time
 import urllib.request
@@ -25,6 +26,7 @@ MONTH_LIST = [
     if (y, m) < (_TODAY.tm_year, _TODAY.tm_mon)
 ]
 WORKERS = 4
+socket.setdefaulttimeout(60)  # a dead connection otherwise hangs ~2 min per file
 
 OUT.mkdir(parents=True, exist_ok=True)
 LOG = OUT.parent / "download.log"
@@ -79,6 +81,10 @@ def main():
             print(line, flush=True)
             with open(LOG, "a", encoding="utf-8") as fh:
                 fh.write(line + "\n")
+            if done >= 8 and ok + skip == 0 and not any("404" in str(i) for _, i in failures):
+                print("CHC server unreachable from here; stopping early", flush=True)
+                pool.shutdown(wait=False, cancel_futures=True)
+                break
     summary = (
         f"\nDONE: ok={ok} skip={skip} fail={fail} total={total} "
         f"elapsed={time.time()-started:.1f}s"
