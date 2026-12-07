@@ -63,17 +63,18 @@ def main():
     # 10 km spatial blocks for spatial cross-validation
     df["block_10km"] = ((xs // 10_000).astype(int) * 1000 + (ys // 10_000).astype(int))
 
-    gn_names = pd.read_json(REAL / "gn_divisions.geojson")  # properties only
-    props = pd.json_normalize(gn_names["features"])
-    props = props.rename(columns=lambda c: c.replace("properties.", ""))[
+    features = json.loads((REAL / "gn_divisions.geojson").read_text(encoding="utf-8"))["features"]
+    props = pd.DataFrame([f["properties"] for f in features])[
         ["gn_id", "adm4_name", "adm4_pcode", "adm3_name", "adm3_pcode"]]
     df = df.merge(props, on="gn_id", how="left")
 
     df.to_parquet(REAL / "eastern_sl_real_cells.parquet", index=False)
 
-    sample = (df.groupby("severity", group_keys=False)
-                .apply(lambda g: g.sample(min(len(g), SAMPLE_PER_CLASS), random_state=SEED)))
+    # pandas 3 groupby.apply drops the grouping column, so sample each class explicitly
+    sample = pd.concat([g.sample(min(len(g), SAMPLE_PER_CLASS), random_state=SEED)
+                        for _, g in df.groupby("severity")])
     sample = sample.sample(frac=1, random_state=SEED).reset_index(drop=True)
+    assert sample["severity"].notna().all() and set(sample["severity"]) == set(df["severity"])
     sample.to_csv(REAL / "eastern_sl_real_training.csv", index=False)
 
     gn_tab = df.groupby(["gn_id", "adm4_name", "adm4_pcode", "adm3_name", "district"]).agg(

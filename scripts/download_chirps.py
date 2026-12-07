@@ -13,7 +13,7 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
-BASE = "https://data.chc.ucsb.edu/products/CHIRPS-2.0/global_monthly/tifs"
+BASE = "https://data.chc.ucsb.edu/products/CHIRPS/v2.0/global_monthly/tifs"  # CHC moved it from CHIRPS-2.0/ in late 2026
 OUT = Path(__file__).resolve().parents[1] / "data" / "chc" / "chirps-monthly"
 START_YEAR = 2015
 _TODAY = time.gmtime()
