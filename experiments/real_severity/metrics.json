@@ -1,0 +1,702 @@
+{
+  "status": "three-class flood severity on REAL data (no synthetic rows)",
+  "data": {
+    "cells": 343654,
+    "min_observations": 30,
+    "medium_high_cutoff_flood_days": 2,
+    "class_counts_all_cells": {
+      "Low": 253877,
+      "Medium": 49809,
+      "High": 39968
+    },
+    "training_rows": 60000,
+    "training_class_counts": {
+      "High": 20000,
+      "Low": 20000,
+      "Medium": 20000
+    },
+    "factors": [
+      "aspect_cos",
+      "aspect_sin",
+      "built_up_pct",
+      "clay_pct",
+      "cropland_pct",
+      "distance_to_drainage_m",
+      "distance_to_hospital_m",
+      "distance_to_major_road_m",
+      "distance_to_river_m",
+      "distance_to_road_m",
+      "elevation_m",
+      "flow_accumulation_km2",
+      "hand_m",
+      "landcover_class",
+      "ndvi",
+      "ndwi",
+      "ndwi_gao",
+      "plan_curvature",
+      "population_density_per_km2",
+      "profile_curvature",
+      "rain_mean_annual_mm",
+      "rain_mean_wettest_month_mm",
+      "rain_nem_mean_mm",
+      "rain_p95_month_mm",
+      "road_density_km_per_km2",
+      "sand_pct",
+      "silt_pct",
+      "slope_deg",
+      "soil_organic_carbon_gkg",
+      "soil_wrb_class",
+      "sti",
+      "tree_pct",
+      "tri",
+      "twi",
+      "water_pct",
+      "wetland_pct"
+    ],
+    "gn_divisions": 976,
+    "training_csv": "data/real/eastern_sl_real_training.csv",
+    "label_source": "Copernicus GFM (Sentinel-1) observed flood extent, 2015-2026",
+    "features": [
+      "aspect_cos",
+      "aspect_sin",
+      "built_up_pct",
+      "clay_pct",
+      "cropland_pct",
+      "distance_to_drainage_m",
+      "distance_to_hospital_m",
+      "distance_to_major_road_m",
+      "distance_to_river_m",
+      "distance_to_road_m",
+      "elevation_m",
+      "flow_accumulation_km2",
+      "hand_m",
+      "landcover_class",
+      "ndvi",
+      "ndwi",
+      "ndwi_gao",
+      "plan_curvature",
+      "population_density_per_km2",
+      "profile_curvature",
+      "rain_mean_annual_mm",
+      "rain_mean_wettest_month_mm",
+      "rain_nem_mean_mm",
+      "rain_p95_month_mm",
+      "road_density_km_per_km2",
+      "sand_pct",
+      "silt_pct",
+      "slope_deg",
+      "soil_organic_carbon_gkg",
+      "soil_wrb_class",
+      "sti",
+      "tree_pct",
+      "tri",
+      "twi",
+      "wetland_pct"
+    ],
+    "excluded_from_features": [
+      "adm3_name",
+      "adm3_pcode",
+      "adm4_name",
+      "adm4_pcode",
+      "block_10km",
+      "cell_col",
+      "cell_row",
+      "district",
+      "ever_flooded",
+      "flood_days",
+      "gfm_observations",
+      "gn_id",
+      "latitude",
+      "longitude",
+      "severity",
+      "water_pct"
+    ]
+  },
+  "validation": {
+    "test": "30 % of 10 km spatial blocks held out",
+    "cv": "5-fold GroupKFold on 10 km blocks",
+    "train_rows": 44371,
+    "test_rows": 15629
+  },
+  "cross_validation": {
+    "Logistic Regression": {
+      "best_params": {
+        "C": 0.1
+      },
+      "cv_f1_macro_spatial": 0.6282
+    },
+    "Random Forest": {
+      "best_params": {
+        "max_depth": null,
+        "min_samples_leaf": 5
+      },
+      "cv_f1_macro_spatial": 0.6421
+    },
+    "LightGBM": {
+      "best_params": {
+        "max_depth": -1,
+        "num_leaves": 31
+      },
+      "cv_f1_macro_spatial": 0.6426
+    },
+    "XGBoost": {
+      "best_params": {
+        "max_depth": 6
+      },
+      "cv_f1_macro_spatial": 0.6414
+    }
+  },
+  "ann": {
+    "architecture": "inputs -> 64 -> 32 -> 16 -> 3",
+    "epochs": 40
+  },
+  "test_results": {
+    "Logistic Regression": {
+      "accuracy": 0.6453,
+      "f1_macro": 0.6292,
+      "precision_macro": 0.6334,
+      "recall_macro": 0.6274,
+      "kappa": 0.4568,
+      "auc_ovr_macro": 0.8151,
+      "csi_flood": 0.7017,
+      "brier_multiclass": 0.4651,
+      "expected_calibration_error": 0.021,
+      "confusion_matrix": [
+        [
+          5092,
+          1041,
+          266
+        ],
+        [
+          1374,
+          2454,
+          1046
+        ],
+        [
+          462,
+          1355,
+          2539
+        ]
+      ],
+      "per_class": {
+        "Low": {
+          "precision": 0.7349884526558892,
+          "recall": 0.795749335833724,
+          "f1-score": 0.7641629774142717,
+          "support": 6399.0
+        },
+        "Medium": {
+          "precision": 0.505979381443299,
+          "recall": 0.5034878949528109,
+          "f1-score": 0.504730563554093,
+          "support": 4874.0
+        },
+        "High": {
+          "precision": 0.6593092703193976,
+          "recall": 0.5828741965105602,
+          "f1-score": 0.6187400999147069,
+          "support": 4356.0
+        },
+        "accuracy": 0.64527480964873,
+        "macro avg": {
+          "precision": 0.6334257014728619,
+          "recall": 0.6273704757656984,
+          "f1-score": 0.6292112136276905,
+          "support": 15629.0
+        },
+        "weighted avg": {
+          "precision": 0.6424778165724595,
+          "recall": 0.64527480964873,
+          "f1-score": 0.642726184302581,
+          "support": 15629.0
+        }
+      }
+    },
+    "Random Forest": {
+      "accuracy": 0.6741,
+      "f1_macro": 0.6556,
+      "precision_macro": 0.6636,
+      "recall_macro": 0.6541,
+      "kappa": 0.4981,
+      "auc_ovr_macro": 0.8479,
+      "csi_flood": 0.701,
+      "brier_multiclass": 0.4287,
+      "expected_calibration_error": 0.0453,
+      "confusion_matrix": [
+        [
+          5424,
+          813,
+          162
+        ],
+        [
+          1531,
+          2410,
+          933
+        ],
+        [
+          545,
+          1110,
+          2701
+        ]
+      ],
+      "per_class": {
+        "Low": {
+          "precision": 0.7232,
+          "recall": 0.8476324425691514,
+          "f1-score": 0.7804878048780488,
+          "support": 6399.0
+        },
+        "Medium": {
+          "precision": 0.5561966305100392,
+          "recall": 0.494460402133771,
+          "f1-score": 0.5235147170631042,
+          "support": 4874.0
+        },
+        "High": {
+          "precision": 0.7115384615384616,
+          "recall": 0.6200642791551882,
+          "f1-score": 0.6626594700686947,
+          "support": 4356.0
+        },
+        "accuracy": 0.6740674387356836,
+        "macro avg": {
+          "precision": 0.6636450306828335,
+          "recall": 0.6540523746193702,
+          "f1-score": 0.6555539973366159,
+          "support": 15629.0
+        },
+        "weighted avg": {
+          "precision": 0.6678687513959607,
+          "recall": 0.6740674387356836,
+          "f1-score": 0.6675089158615035,
+          "support": 15629.0
+        }
+      }
+    },
+    "LightGBM": {
+      "accuracy": 0.6718,
+      "f1_macro": 0.6504,
+      "precision_macro": 0.6591,
+      "recall_macro": 0.6515,
+      "kappa": 0.4937,
+      "auc_ovr_macro": 0.8496,
+      "csi_flood": 0.689,
+      "brier_multiclass": 0.4275,
+      "expected_calibration_error": 0.0463,
+      "confusion_matrix": [
+        [
+          5492,
+          739,
+          168
+        ],
+        [
+          1693,
+          2185,
+          996
+        ],
+        [
+          553,
+          981,
+          2822
+        ]
+      ],
+      "per_class": {
+        "Low": {
+          "precision": 0.7097441199276299,
+          "recall": 0.8582591029848414,
+          "f1-score": 0.7769682393718611,
+          "support": 6399.0
+        },
+        "Medium": {
+          "precision": 0.559539052496799,
+          "recall": 0.44829708658186296,
+          "f1-score": 0.4977787902950222,
+          "support": 4874.0
+        },
+        "High": {
+          "precision": 0.7079779227295534,
+          "recall": 0.647842056932966,
+          "f1-score": 0.6765763605849916,
+          "support": 4356.0
+        },
+        "accuracy": 0.6717640284087274,
+        "macro avg": {
+          "precision": 0.6590870317179941,
+          "recall": 0.6514660821665568,
+          "f1-score": 0.6504411300839582,
+          "support": 15629.0
+        },
+        "weighted avg": {
+          "precision": 0.6624094821611259,
+          "recall": 0.6717640284087274,
+          "f1-score": 0.6619208019928786,
+          "support": 15629.0
+        }
+      }
+    },
+    "XGBoost": {
+      "accuracy": 0.673,
+      "f1_macro": 0.6521,
+      "precision_macro": 0.6606,
+      "recall_macro": 0.6528,
+      "kappa": 0.4957,
+      "auc_ovr_macro": 0.848,
+      "csi_flood": 0.6908,
+      "brier_multiclass": 0.4284,
+      "expected_calibration_error": 0.0396,
+      "confusion_matrix": [
+        [
+          5486,
+          741,
+          172
+        ],
+        [
+          1675,
+          2215,
+          984
+        ],
+        [
+          548,
+          991,
+          2817
+        ]
+      ],
+      "per_class": {
+        "Low": {
+          "precision": 0.7116357504215851,
+          "recall": 0.8573214564775746,
+          "f1-score": 0.7777147717607031,
+          "support": 6399.0
+        },
+        "Medium": {
+          "precision": 0.5611857106663288,
+          "recall": 0.45445219532211734,
+          "f1-score": 0.5022106337149983,
+          "support": 4874.0
+        },
+        "High": {
+          "precision": 0.7090359929524289,
+          "recall": 0.6466942148760331,
+          "f1-score": 0.6764317445071437,
+          "support": 4356.0
+        },
+        "accuracy": 0.6729797171923988,
+        "macro avg": {
+          "precision": 0.660619151346781,
+          "recall": 0.6528226222252417,
+          "f1-score": 0.6521190499942817,
+          "support": 15629.0
+        },
+        "weighted avg": {
+          "precision": 0.6639923927337763,
+          "recall": 0.6729797171923988,
+          "f1-score": 0.6635682469957617,
+          "support": 15629.0
+        }
+      }
+    },
+    "ANN": {
+      "accuracy": 0.6367,
+      "f1_macro": 0.6195,
+      "precision_macro": 0.6254,
+      "recall_macro": 0.6173,
+      "kappa": 0.4432,
+      "auc_ovr_macro": 0.8178,
+      "csi_flood": 0.6967,
+      "brier_multiclass": 0.4839,
+      "expected_calibration_error": 0.1091,
+      "confusion_matrix": [
+        [
+          5090,
+          1068,
+          241
+        ],
+        [
+          1391,
+          2441,
+          1042
+        ],
+        [
+          496,
+          1440,
+          2420
+        ]
+      ],
+      "per_class": {
+        "Low": {
+          "precision": 0.7295399168697148,
+          "recall": 0.7954367869979684,
+          "f1-score": 0.7610645933014354,
+          "support": 6399.0
+        },
+        "Medium": {
+          "precision": 0.49323095574863607,
+          "recall": 0.5008206811653673,
+          "f1-score": 0.496996844141301,
+          "support": 4874.0
+        },
+        "High": {
+          "precision": 0.6535241695922225,
+          "recall": 0.5555555555555556,
+          "f1-score": 0.6005707904206478,
+          "support": 4356.0
+        },
+        "accuracy": 0.6367010045428371,
+        "macro avg": {
+          "precision": 0.6254316807368577,
+          "recall": 0.6172710079062971,
+          "f1-score": 0.6195440759544614,
+          "support": 15629.0
+        },
+        "weighted avg": {
+          "precision": 0.6346589602093466,
+          "recall": 0.6367010045428371,
+          "f1-score": 0.6339817847560899,
+          "support": 15629.0
+        }
+      }
+    }
+  },
+  "best_model_by_macro_f1": "Random Forest",
+  "map_model": "Random Forest",
+  "leave_one_district_out": {
+    "Ampara": {
+      "Logistic Regression": {
+        "accuracy": 0.6377,
+        "f1_macro": 0.6357,
+        "kappa": 0.4572,
+        "auc_ovr_macro": 0.8116,
+        "csi_flood": 0.7878
+      },
+      "Random Forest": {
+        "accuracy": 0.6491,
+        "f1_macro": 0.6364,
+        "kappa": 0.4723,
+        "auc_ovr_macro": 0.8323,
+        "csi_flood": 0.7573
+      },
+      "LightGBM": {
+        "accuracy": 0.6059,
+        "f1_macro": 0.585,
+        "kappa": 0.4057,
+        "auc_ovr_macro": 0.81,
+        "csi_flood": 0.6632
+      },
+      "XGBoost": {
+        "accuracy": 0.6069,
+        "f1_macro": 0.5856,
+        "kappa": 0.4073,
+        "auc_ovr_macro": 0.8113,
+        "csi_flood": 0.666
+      }
+    },
+    "Batticaloa": {
+      "Logistic Regression": {
+        "accuracy": 0.6111,
+        "f1_macro": 0.5879,
+        "kappa": 0.4037,
+        "auc_ovr_macro": 0.7871,
+        "csi_flood": 0.7732
+      },
+      "Random Forest": {
+        "accuracy": 0.6113,
+        "f1_macro": 0.6119,
+        "kappa": 0.4219,
+        "auc_ovr_macro": 0.8,
+        "csi_flood": 0.7493
+      },
+      "LightGBM": {
+        "accuracy": 0.6141,
+        "f1_macro": 0.603,
+        "kappa": 0.4217,
+        "auc_ovr_macro": 0.7973,
+        "csi_flood": 0.7211
+      },
+      "XGBoost": {
+        "accuracy": 0.6084,
+        "f1_macro": 0.5916,
+        "kappa": 0.4112,
+        "auc_ovr_macro": 0.7948,
+        "csi_flood": 0.7156
+      }
+    },
+    "Trincomalee": {
+      "Logistic Regression": {
+        "accuracy": 0.5969,
+        "f1_macro": 0.5905,
+        "kappa": 0.398,
+        "auc_ovr_macro": 0.787,
+        "csi_flood": 0.7036
+      },
+      "Random Forest": {
+        "accuracy": 0.5676,
+        "f1_macro": 0.5515,
+        "kappa": 0.339,
+        "auc_ovr_macro": 0.7567,
+        "csi_flood": 0.6833
+      },
+      "LightGBM": {
+        "accuracy": 0.5851,
+        "f1_macro": 0.5755,
+        "kappa": 0.3711,
+        "auc_ovr_macro": 0.7753,
+        "csi_flood": 0.6849
+      },
+      "XGBoost": {
+        "accuracy": 0.5744,
+        "f1_macro": 0.566,
+        "kappa": 0.357,
+        "auc_ovr_macro": 0.771,
+        "csi_flood": 0.6628
+      }
+    }
+  },
+  "shap_lightgbm": [
+    {
+      "feature": "elevation_m",
+      "mean_abs_shap": 0.3869
+    },
+    {
+      "feature": "hand_m",
+      "mean_abs_shap": 0.3157
+    },
+    {
+      "feature": "slope_deg",
+      "mean_abs_shap": 0.2906
+    },
+    {
+      "feature": "ndwi_gao",
+      "mean_abs_shap": 0.1753
+    },
+    {
+      "feature": "cropland_pct",
+      "mean_abs_shap": 0.1441
+    },
+    {
+      "feature": "rain_mean_wettest_month_mm",
+      "mean_abs_shap": 0.1198
+    },
+    {
+      "feature": "ndwi",
+      "mean_abs_shap": 0.1138
+    },
+    {
+      "feature": "tree_pct",
+      "mean_abs_shap": 0.1091
+    },
+    {
+      "feature": "rain_nem_mean_mm",
+      "mean_abs_shap": 0.1067
+    },
+    {
+      "feature": "rain_p95_month_mm",
+      "mean_abs_shap": 0.0854
+    },
+    {
+      "feature": "distance_to_river_m",
+      "mean_abs_shap": 0.0836
+    },
+    {
+      "feature": "rain_mean_annual_mm",
+      "mean_abs_shap": 0.0658
+    },
+    {
+      "feature": "distance_to_road_m",
+      "mean_abs_shap": 0.0654
+    },
+    {
+      "feature": "population_density_per_km2",
+      "mean_abs_shap": 0.0598
+    },
+    {
+      "feature": "distance_to_hospital_m",
+      "mean_abs_shap": 0.0577
+    },
+    {
+      "feature": "sand_pct",
+      "mean_abs_shap": 0.0568
+    },
+    {
+      "feature": "twi",
+      "mean_abs_shap": 0.0567
+    },
+    {
+      "feature": "distance_to_major_road_m",
+      "mean_abs_shap": 0.054
+    },
+    {
+      "feature": "landcover_class",
+      "mean_abs_shap": 0.0527
+    },
+    {
+      "feature": "sti",
+      "mean_abs_shap": 0.047
+    },
+    {
+      "feature": "clay_pct",
+      "mean_abs_shap": 0.0451
+    },
+    {
+      "feature": "wetland_pct",
+      "mean_abs_shap": 0.0441
+    },
+    {
+      "feature": "distance_to_drainage_m",
+      "mean_abs_shap": 0.0392
+    },
+    {
+      "feature": "soil_organic_carbon_gkg",
+      "mean_abs_shap": 0.0352
+    },
+    {
+      "feature": "aspect_sin",
+      "mean_abs_shap": 0.0331
+    },
+    {
+      "feature": "built_up_pct",
+      "mean_abs_shap": 0.0313
+    },
+    {
+      "feature": "silt_pct",
+      "mean_abs_shap": 0.0291
+    },
+    {
+      "feature": "road_density_km_per_km2",
+      "mean_abs_shap": 0.0275
+    },
+    {
+      "feature": "profile_curvature",
+      "mean_abs_shap": 0.0264
+    },
+    {
+      "feature": "aspect_cos",
+      "mean_abs_shap": 0.024
+    },
+    {
+      "feature": "tri",
+      "mean_abs_shap": 0.0223
+    },
+    {
+      "feature": "soil_wrb_class",
+      "mean_abs_shap": 0.0141
+    },
+    {
+      "feature": "ndvi",
+      "mean_abs_shap": 0.0138
+    },
+    {
+      "feature": "plan_curvature",
+      "mean_abs_shap": 0.0138
+    },
+    {
+      "feature": "flow_accumulation_km2",
+      "mean_abs_shap": 0.0083
+    }
+  ],
+  "limitations": [
+    "Labels are satellite-observed flooding: Sentinel-1 passes every 6-12 days, so short floods between passes are missed.",
+    "GFM cannot map water under dense forest, in dense built-up areas or in radar shadow (exclusion mask); such cells are not labelled flooded.",
+    "Copernicus DEM is a surface model (trees/buildings included).",
+    "Severity is flood frequency (how often a place floods), not water depth or damage."
+  ]
+}

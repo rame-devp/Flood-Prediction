@@ -1,0 +1,65 @@
+{
+  "radius_m": 2000,
+  "towns": {
+    "Batticaloa Town": {
+      "gn_id": 155,
+      "gn_name": "Puliyantivu West",
+      "cells": 423,
+      "elevation_m": 1.95,
+      "distance_to_river_m": 2545.6,
+      "mean_flood_days": 2.707,
+      "flooded_share": 0.4894
+    },
+    "Kattankudy": {
+      "gn_id": 205,
+      "gn_name": "Kattankudy Division 6",
+      "cells": 202,
+      "elevation_m": 4.42,
+      "distance_to_river_m": 1920.9,
+      "mean_flood_days": 0.099,
+      "flooded_share": 0.099
+    },
+    "Ampara Town": {
+      "gn_id": 481,
+      "gn_name": "Jayawardhanapura",
+      "cells": 312,
+      "elevation_m": 26.19,
+      "distance_to_river_m": 2006.2,
+      "mean_flood_days": 0.205,
+      "flooded_share": 0.1795
+    },
+    "Kalmunai": {
+      "gn_id": 585,
+      "gn_name": "Natpiddimunai Td 02",
+      "cells": 672,
+      "elevation_m": 1.44,
+      "distance_to_river_m": 360.6,
+      "mean_flood_days": 11.695,
+      "flooded_share": 0.7247
+    },
+    "Trincomalee Town": {
+      "gn_id": 941,
+      "gn_name": "Abayapura",
+      "cells": 79,
+      "elevation_m": 5.32,
+      "distance_to_river_m": 300.0,
+      "mean_flood_days": 0.0,
+      "flooded_share": 0.0
+    },
+    "Kinniya": {
+      "gn_id": 1005,
+      "gn_name": "Mancholai",
+      "cells": 387,
+      "elevation_m": 2.15,
+      "distance_to_river_m": 300.0,
+      "mean_flood_days": 0.178,
+      "flooded_share": 0.1163
+    }
+  },
+  "normalisation": {
+    "elevation_ref_m": 96.78,
+    "distance_ref_m": 4140.0,
+    "flood_days_ref": 31.0
+  },
+  "source": "data/real/eastern_sl_real_cells.parquet (Copernicus DEM, OpenStreetMap, Copernicus GFM)"
+}
