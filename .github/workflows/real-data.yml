@@ -39,23 +39,27 @@ jobs:
 
       - name: CHIRPS monthly rainfall
         if: inputs.from_run == ''
-        # exits 1 for months CHC has not published yet; s05 uses whatever downloaded
-        run: python ../download_chirps.py || true
+        # exits 1 for months CHC has not published yet; a second pass retries only the
+        # missing files (the server sometimes times out); s05 uses whatever downloaded
+        run: python ../download_chirps.py || (sleep 120; python ../download_chirps.py) || true
 
+      # Steps 2-6 only need the grid from step 0. The ones that depend on outside servers
+      # (OpenStreetMap, CHIRPS, Sentinel-2) run first so an outage fails in minutes, not
+      # after the hour-long flood step.
       - if: inputs.from_run == ''
         run: python -u s00_study_area.py
-      - if: inputs.from_run == ''
-        run: python -u s01_gfm_flood.py --workers 16
-      - if: inputs.from_run == ''
-        run: python -u s02_terrain.py
-      - if: inputs.from_run == ''
-        run: python -u s03_landcover_population.py
       - if: inputs.from_run == ''
         run: python -u s04_osm.py
       - if: inputs.from_run == ''
         run: python -u s05_soil_rain.py
       - if: inputs.from_run == ''
         run: python -u s06_sentinel2_indices.py
+      - if: inputs.from_run == ''
+        run: python -u s02_terrain.py
+      - if: inputs.from_run == ''
+        run: python -u s03_landcover_population.py
+      - if: inputs.from_run == ''
+        run: python -u s01_gfm_flood.py --workers 16
 
       # Steps 0-6 take ~1.5 h; keep their output so a later failure can resume at step 7
       - name: Keep layers for resuming

@@ -18,7 +18,13 @@ from shapely.geometry import LineString, Point, mapping
 
 from common import CRS, RAW, load_grid, write_layer
 
-OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"]
+# Public Overpass servers go down for hours at a time, so rotate through several mirrors
+OVERPASS = [
+    "https://overpass-api.de/api/interpreter",
+    "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+    "https://overpass.private.coffee/api/interpreter",
+    "https://overpass.kumi.systems/api/interpreter",
+]
 BBOX = "6.45,80.70,9.05,81.95"   # south, west, north, east (degrees)
 MAJOR = {"motorway", "trunk", "primary", "secondary", "motorway_link", "trunk_link", "primary_link", "secondary_link"}
 ROADS = MAJOR | {"tertiary", "tertiary_link", "unclassified", "residential", "living_street", "service", "track"}
@@ -35,7 +41,7 @@ def overpass(name: str) -> dict:
     if cache.exists():
         return json.loads(cache.read_text(encoding="utf-8"))
     cache.parent.mkdir(parents=True, exist_ok=True)
-    for attempt in range(6):
+    for attempt in range(12):
         url = OVERPASS[attempt % len(OVERPASS)]
         try:
             r = requests.post(url, data={"data": QUERIES[name]}, timeout=900,
@@ -48,7 +54,7 @@ def overpass(name: str) -> dict:
             return data
         except Exception as exc:
             print(f"  overpass {name} attempt {attempt + 1} failed: {str(exc)[:100]}", flush=True)
-            time.sleep(20 * (attempt + 1))
+            time.sleep(30)
     raise RuntimeError(f"Overpass failed for {name}")
 
 
