@@ -37,11 +37,28 @@ jobs:
 
       - run: pip install -r ../../requirements-real.txt
 
+      # The CHC server is sometimes unreachable from GitHub's machines, so keep the files
+      # from the last good download in the Actions cache; the downloader skips files it has.
+      - name: Restore CHIRPS from cache
+        if: inputs.from_run == ''
+        uses: actions/cache/restore@v4
+        with:
+          path: data/chc/chirps-monthly
+          key: chirps-monthly-none
+          restore-keys: chirps-monthly-
+
       - name: CHIRPS monthly rainfall
         if: inputs.from_run == ''
         # exits 1 for months CHC has not published yet; a second pass retries only the
-        # missing files (the server sometimes times out); s05 uses whatever downloaded
+        # missing files; s05 stops if any month of 2015-2025 is still missing
         run: python ../download_chirps.py || (sleep 120; python ../download_chirps.py) || true
+
+      - name: Save CHIRPS to cache
+        if: inputs.from_run == '' && hashFiles('data/chc/chirps-monthly/*.gz') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: data/chc/chirps-monthly
+          key: chirps-monthly-${{ hashFiles('data/chc/chirps-monthly/*.gz') }}
 
       # Steps 2-6 only need the grid from step 0. The ones that depend on outside servers
       # (OpenStreetMap, CHIRPS, Sentinel-2) run first so an outage fails in minutes, not
