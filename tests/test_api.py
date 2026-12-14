@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -279,8 +281,10 @@ def test_shelters_distances_sorted_and_computed(client):
 def test_shelters_no_invented_phone_or_address(client):
     body = client.get("/api/shelters").json()
     serialised = str(body).lower()
-    for banned in ("+94", "http://", "https://", "street", "road "):
+    for banned in ("+94", "http://", "https://"):
         assert banned not in serialised
+    # whole words only: the source name "OpenStreetMap" is allowed
+    assert not re.search(r"\b(street|road)\b", serialised)
 
 
 def test_shelters_unknown_location(client):
