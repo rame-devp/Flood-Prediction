@@ -44,7 +44,7 @@ def gn_profiles(cells: pd.DataFrame) -> pd.DataFrame:
     cells = cells[cells["gn_id"] > 0]
     share = lambda col, value: (col, lambda s: float((s == value).mean()))
     prof = cells.groupby("gn_id").agg(
-        name=("adm4_name", "first"), ds_division=("adm3_name", "first"), district=("district", "first"),
+        name=("adm4_name", "first"), pcode=("adm4_pcode", "first"), ds_division=("adm3_name", "first"), district=("district", "first"),
         cells=("severity", "size"),
         latitude=("latitude", "mean"), longitude=("longitude", "mean"),
         mean_flood_days=("flood_days", "mean"), max_flood_days=("flood_days", "max"),
@@ -57,7 +57,10 @@ def gn_profiles(cells: pd.DataFrame) -> pd.DataFrame:
         landcover=("landcover_class", lambda s: s.mode().iat[0]),
         **{f: (f, "median") for f in FACTORS},
     ).reset_index()
-    return prof.round(4)
+    # the official boundary data leaves some GN names blank; label them by P-code so the search lists them
+    blank = prof["name"].fillna("").astype(str).str.strip() == ""
+    prof.loc[blank, "name"] = "Unnamed GN (" + prof.loc[blank, "pcode"].fillna("no code").astype(str) + ")"
+    return prof.drop(columns="pcode").round(4)
 
 
 def read_gn() -> gpd.GeoDataFrame:
@@ -117,6 +120,7 @@ def main():
 
     # self-checks: every mapped division has a profile, shares add up, ids are unique
     assert prof["gn_id"].is_unique and set(prof["gn_id"]) <= set(gmap["gn_id"])
+    assert prof["name"].str.strip().ne("").all(), "a GN division has no name"
     for kind in ("observed", "predicted"):
         total = prof[[f"{kind}_low", f"{kind}_medium", f"{kind}_high"]].sum(axis=1)
         assert np.allclose(total, 1, atol=1e-3), f"{kind} shares do not sum to 1"
