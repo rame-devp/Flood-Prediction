@@ -2,67 +2,73 @@
 
 Endpoints
 ---------
-GET  /api/config            - locations, scenarios, notice text, metadata
-GET  /api/dashboard         - everything the single-page dashboard shows
-POST /api/predict           - LightGBM flood probability from two rainfall inputs
-POST /api/predict/current   - Open-Meteo rainfall totals scored by LightGBM
-GET  /api/chirps-forecast   - archived CHIRPS rainfall-only forecast and diagnostics
-GET  /api/metrics           - test-set metrics + confusion matrix + ROC
-GET  /api/feature-importance- split importance aggregated to 12 factors
-GET  /api/district-summary  - real per-district CSV statistics
-GET  /api/shelters          - placeholder shelters + computed distances
-GET  /api/current-weather   - current rainfall (OpenWeather, optional, env key)
-GET  /api/risk-matrix       - 6 towns x 5 scenarios risk index table
-GET  /api/presets           - three real CSV rows for the /predict form
-GET  /api/methodology       - metrics, pipeline, limits, references
+GET  /api/config                 - locations, scenarios, notice text, metadata
+GET  /api/dashboard              - everything the single-page dashboard shows
+GET  /api/current-conditions/{t} - Open-Meteo rainfall + GloFAS discharge (context only)
+GET  /api/chirps-forecast/{t}    - archived CHIRPS rainfall-only forecast and diagnostics
+GET  /api/places                 - every GN division in the real dataset (for search)
+GET  /api/places/{gn_id}         - one GN division: observed floods, model prediction, real factors
+GET  /api/hazard-map             - GN divisions (GeoJSON) with observed and predicted flooding
+GET  /api/metrics                - real-data severity models: test metrics, spatial hold-outs
+GET  /api/feature-importance     - SHAP importance of the real factors
+GET  /api/district-summary       - real per-district flood statistics
+GET  /api/shelters               - placeholder shelters + computed distances
+GET  /api/risk-matrix            - 6 towns x 5 scenarios risk index table
+GET  /api/flood-story            - real Jan 2024 rainfall/discharge with Bi-LSTM forecasts
+GET  /api/research-summary       - headline model results
+GET  /api/methodology            - metrics, data sources, pipeline, limits, references
 
 Honesty rules enforced here:
   * every response carries the research-prototype notice
   * placeholder payloads are flagged with "placeholder": true
-  * current observations are explicitly separated from synthetic-label model claims
+  * the flood data is real (Copernicus GFM satellite observations); the
+    dashboard risk index stays labelled as a team heuristic
 """
 
 from __future__ import annotations
 
-import os
 from datetime import datetime, timezone
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from backend import schemas
 from backend import weather
 from core import data as data_layer
 from core import chirps_forecast
-from core import model as model_layer
+from core import real_data
 from core import research_results
 from core import risk_index as risk
 from core import shelters as shelter_layer
 
-NOTICE = "Research prototype using synthetic data. Not for real emergency decisions."
-DASHBOARD_DISCLAIMER = (
-    "Scenario-based demo. Values come from synthetic sample data, a team-heuristic "
-    "risk index and risk_config.yaml - not from field sensors or official bulletins."
+NOTICE = (
+    "Research prototype built on real satellite flood records (Copernicus GFM, 2015-2026). "
+    "Not for real emergency decisions."
 )
-HERO_EYEBROW = "AI-powered flood hazard insights for Eastern Sri Lanka. A research prototype using synthetic data."
-
-# The six demo towns (from risk_config.yaml, coordinates in the brief).
-# Dataset coordinates are deliberately never exposed: they are synthetic
-# and do not match real districts.
+DASHBOARD_DISCLAIMER = (
+    "Scenario-based demo. The risk index is a team heuristic over real rainfall and "
+    "terrain data; water level is a scenario placeholder. Not from field sensors or "
+    "official bulletins."
+)
+HERO_EYEBROW = (
+    "AI-powered flood hazard insights for Eastern Sri Lanka. A research prototype "
+    "built on real satellite flood records."
+)
 
 
 def create_app() -> FastAPI:
     app = FastAPI(
         title="FloodGuard API",
-        description=(
-            "Research prototype using synthetic data. Not for real "
-            "emergency decisions."
-        ),
-        version="0.1.0",
+        description=NOTICE,
+        version="0.2.0",
     )
+
+    # A missing real-data file means the pipeline has not been run: say so, do not 500.
+    @app.exception_handler(FileNotFoundError)
+    def _missing_data(request, exc):
+        return JSONResponse(status_code=503, content={"detail": str(exc)})
 
     app.add_middleware(
         CORSMiddleware,
@@ -78,7 +84,6 @@ def create_app() -> FastAPI:
     @app.get("/api/config")
     def get_config() -> dict[str, Any]:
         cfg = risk.load_config()
-        bounds = data_layer.feature_bounds(data_layer.RAINFALL_FEATURES)
         return {
             "notice": NOTICE,
             "hero_eyebrow": HERO_EYEBROW,
@@ -106,12 +111,11 @@ def create_app() -> FastAPI:
             "alert_disclaimer": cfg["alerts"]["disclaimer"],
             "water_level_note": (
                 "Water level is a scenario input from risk_config.yaml. "
-                "There is no water-level column in the dataset "
+                "There is no measured water-level source "
                 "(PLACEHOLDER - team to confirm)."
             ),
             "risk_index_note": risk.HEURISTIC_NOTE,
-            "feature_bounds": bounds,
-            "severity_rule": data_layer.SEVERITY_BINS,
+            "data_sources": real_data.SOURCE_NOTE,
             "openmeteo_available": True,
             "placeholder": True,
         }
@@ -241,8 +245,8 @@ def create_app() -> FastAPI:
                 ],
                 "multiplier": risk.scenario_multiplier(scenario),
                 "note": (
-                    "Derived from rainfall_7d_mm percentiles of "
-                    "eastern_sl_flood_data.csv (p50/p75/p90/p99); Climate "
+                    "Percentiles (p50/p75/p90/p99) of real 7-day CHIRPS "
+                    "rainfall at the six towns, 2015 onward; Climate "
                     "Change = Extreme x PLACEHOLDER multiplier."
                 ),
                 "placeholder": False,
@@ -263,25 +267,9 @@ def create_app() -> FastAPI:
             "sparklines": sparklines,
             "towns": towns_payload,
             "shelters": shelters,
-            "district_summary": shelter_layer.district_evac_averages(),
+            "district_summary": shelter_layer.district_hospital_distance(),
             "placeholder": True,
         }
-
-    # -----------------------------------------------------------------
-    # /api/predict
-    # -----------------------------------------------------------------
-    @app.post("/api/predict", response_model=schemas.PredictResponse)
-    def post_predict(payload: schemas.PredictRequest) -> schemas.PredictResponse:
-        try:
-            result = model_layer.predict_one(payload.model_dump())
-        except FileNotFoundError as exc:  # pragma: no cover - missing data
-            raise HTTPException(status_code=500, detail=str(exc)) from exc
-        except ValueError as exc:
-            raise HTTPException(
-                status_code=422,
-                detail=f"Could not score these inputs: {exc}",
-            ) from exc
-        return schemas.PredictResponse(**result)
 
     # -----------------------------------------------------------------
     # /api/current-conditions/{location}  (Open-Meteo, no API key)
@@ -294,37 +282,6 @@ def create_app() -> FastAPI:
             return weather.fetch_current_conditions(location)
         except weather.WeatherError as exc:
             raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
-
-    @app.post("/api/predict/current/{location}")
-    def predict_from_current_rainfall(location: str) -> dict[str, Any]:
-        try:
-            conditions = weather.fetch_current_conditions(location)
-            result = model_layer.predict_one(
-                {
-                    "rainfall_7d_mm": conditions["rainfall_7d_mm"],
-                    "monthly_rainfall_mm": conditions["rainfall_30d_mm"],
-                }
-            )
-        except weather.WeatherError as exc:
-            raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
-        except FileNotFoundError as exc:
-            raise HTTPException(status_code=500, detail=str(exc)) from exc
-        except (KeyError, ValueError) as exc:
-            raise HTTPException(
-                status_code=502,
-                detail=f"Could not prepare current rainfall inputs: {exc}",
-            ) from exc
-        return {
-            **result,
-            "location": location,
-            "observation_time_local": conditions["observation_time_local"],
-            "current_rainfall_mm": conditions["current_rainfall_mm"],
-            "rainfall_7d_mm": conditions["rainfall_7d_mm"],
-            "rainfall_30d_mm": conditions["rainfall_30d_mm"],
-            "rainfall_source": conditions["source"],
-            "rainfall_note": conditions["monthly_rainfall_note"],
-            "notice": NOTICE,
-        }
 
     @app.get("/api/chirps-forecast/{location}")
     def get_chirps_forecast(location: str) -> dict[str, Any]:
@@ -359,21 +316,23 @@ def create_app() -> FastAPI:
         }
 
     # -----------------------------------------------------------------
-    # /api/spatial-eval
+    # Real places: GN divisions with observed floods and the model prediction
     # -----------------------------------------------------------------
-    @app.get("/api/spatial-eval")
-    def get_spatial_eval() -> dict[str, Any]:
-        raw = data_layer.load_eastern_data()
-        eval_results = model_layer.evaluate_spatial_generalization(raw)
-        return {
-            "notice": NOTICE,
-            **eval_results,
-            "placeholder": False,
-        }
+    @app.get("/api/places")
+    def get_places() -> dict[str, Any]:
+        return {"notice": NOTICE, "places": real_data.place_list(), "source": real_data.SOURCE_NOTE}
 
-    # -----------------------------------------------------------------
-    # /api/metrics
-    # -----------------------------------------------------------------
+    @app.get("/api/places/{gn_id}")
+    def get_place(gn_id: int) -> dict[str, Any]:
+        profile = real_data.place(gn_id)
+        if profile is None:
+            raise HTTPException(status_code=404, detail=f"No GN division with id {gn_id} in the real dataset.")
+        return {"notice": NOTICE, **profile}
+
+    @app.get("/api/hazard-map")
+    def get_hazard_map():
+        return FileResponse(str(real_data.gn_map_path()), media_type="application/geo+json")
+
     @app.get("/api/flood-story")
     def get_flood_story() -> dict[str, Any]:
         """Real Jan-Feb 2024 Batticaloa rainfall/river data with Bi-LSTM forecasts."""
@@ -384,72 +343,48 @@ def create_app() -> FastAPI:
 
     @app.get("/api/research-summary")
     def get_research_summary() -> dict[str, Any]:
-        """Headline severity, hybrid and forecast results from the experiment outputs."""
-        summary = research_results.research_summary()
-        if summary is None:
-            raise HTTPException(status_code=503, detail="Run the training scripts first.")
-        return summary
+        """Headline real-data severity and forecast results from the experiment outputs."""
+        return real_data.research_summary(research_results.temporal_metrics())
+
+    def metrics_payload() -> dict[str, Any]:
+        m = real_data.metrics()
+        best = m["best_model_by_macro_f1"]
+        return {
+            "best_model": best,
+            "map_model": m["map_model"],
+            "models": real_data.model_comparison(),
+            "best_model_results": m["test_results"][best],
+            "class_names": real_data.CLASSES,
+            "class_counts": real_data.dataset_summary()["class_counts_all_cells"],
+            "medium_high_cutoff_flood_days": real_data.dataset_summary()["medium_high_cutoff_flood_days"],
+            "validation": m["validation"],
+            "cross_validation": m["cross_validation"],
+            "leave_one_district_out": m["leave_one_district_out"],
+            "labels_synthetic": False,
+        }
 
     @app.get("/api/metrics")
     def get_metrics() -> dict[str, Any]:
-        metrics = model_layer.load_metrics()
-        severity = model_layer.severity_model_note()
+        return {"notice": NOTICE, **metrics_payload(), "placeholder": False}
+
+    def importance_payload() -> dict[str, Any]:
         return {
-            "notice": NOTICE,
-            "metrics": {
-                key: metrics[key]
-                for key in (
-                    "accuracy",
-                    "precision",
-                    "recall",
-                    "f1",
-                    "csi",
-                    "auc",
-                    "kappa",
-                    "confusion_matrix",
-                    "training_rows",
-                    "test_rows",
-                )
-                if key in metrics
-            },
-            "per_class": metrics.get("per_class"),
-            "hyperparameters": metrics.get("hyperparameters"),
-            "reference": metrics.get("reference"),
-            "within_tolerance_of_reference": metrics.get(
-                "within_tolerance_of_reference"
-            ),
-            "recall_warning": metrics.get("recall_warning"),
-            "kurugama_2024": metrics.get("kurugama_2024"),
-            "class_balance": data_layer.target_summary(),
-            "severity": severity,
-            "severity_counts": data_layer.severity_summary(),
-            "confusion_matrix_labels": ["No Flood", "Flood"],
-            "placeholder": False,
+            "importance_type": "mean |SHAP| over the three classes",
+            "source": "LightGBM trained on the real dataset (scripts/train_real_severity.py)",
+            "factors": [{"feature": r["feature"], "importance": r["mean_abs_shap"]}
+                        for r in real_data.metrics()["shap_lightgbm"]],
         }
 
-    # -----------------------------------------------------------------
-    # /api/feature-importance
-    # -----------------------------------------------------------------
     @app.get("/api/feature-importance")
     def get_feature_importance() -> dict[str, Any]:
-        return {
-            "notice": NOTICE,
-            **model_layer.feature_importance(),
-            "placeholder": False,
-        }
+        return {"notice": NOTICE, **importance_payload(), "placeholder": False}
 
-    # -----------------------------------------------------------------
-    # /api/district-summary
-    # -----------------------------------------------------------------
     @app.get("/api/district-summary")
     def get_district_summary() -> dict[str, Any]:
         return {
             "notice": NOTICE,
-            "districts": data_layer.district_summary(),
-            "note": (
-                "Real statistics computed from eastern_sl_flood_data.csv "
-                "(all rows synthetic)."
-            ),
+            "districts": real_data.district_summary(),
+            "note": "Real statistics over every 100 m place in each district (data/real/web/gn_profiles.csv).",
             "placeholder": False,
         }
 
@@ -476,109 +411,94 @@ def create_app() -> FastAPI:
             location, float(town_cfg["latitude"]), float(town_cfg["longitude"])
         )
         payload["notice"] = NOTICE
-        payload["district_summary"] = shelter_layer.district_evac_averages()
+        payload["district_summary"] = shelter_layer.district_hospital_distance()
         return payload
-
-    # -----------------------------------------------------------------
-    # /api/presets - three REAL rows from the CSV, for the /predict form
-    # -----------------------------------------------------------------
-    @app.get("/api/presets")
-    def get_presets() -> dict[str, Any]:
-        return {
-            "notice": NOTICE,
-            "presets": data_layer.preset_examples(),
-            "source": "eastern_sl_flood_data.csv / eastern_sl_severity_data.csv",
-            "placeholder": False,
-        }
 
     # -----------------------------------------------------------------
     # /api/methodology - everything the methodology page renders
     # -----------------------------------------------------------------
     @app.get("/api/methodology")
     def get_methodology() -> dict[str, Any]:
-        metrics = model_layer.load_metrics()
-        images = sorted(
-            str(path.name)
-            for path in data_layer.PROJECT_ROOT.glob("step*.png")
-        )
+        summary = real_data.dataset_summary()
         return {
             "notice": NOTICE,
-            "metrics": metrics,
-            "feature_importance": model_layer.feature_importance(),
-            "severity": model_layer.severity_model_note(),
-            "class_balance": data_layer.target_summary(),
-            "severity_counts": data_layer.severity_summary(),
-            "result_images": images,
+            "metrics": metrics_payload(),
+            "feature_importance": importance_payload(),
+            "dataset": {
+                "cells": summary["cells"],
+                "gn_divisions": summary["gn_divisions"],
+                "training_rows": summary["training_rows"],
+                "training_class_counts": summary["training_class_counts"],
+                "min_observations": summary["min_observations"],
+                "factors": summary["factors"],
+            },
+            "data_sources": [
+                {"group": "Flood labels", "source": "Copernicus Global Flood Monitoring (GFM): flood extent from every Sentinel-1 radar pass, 20 m, 2015-2026", "licence": "CC BY 4.0"},
+                {"group": "Terrain", "source": "Copernicus DEM GLO-30: elevation, slope, curvature, TRI, TWI, STI, HAND, drainage", "licence": "Copernicus DEM licence"},
+                {"group": "Rainfall", "source": "CHIRPS v2.0 monthly and daily rainfall, 2015 onward", "licence": "Public domain"},
+                {"group": "Land cover", "source": "ESA WorldCover 10 m, 2021", "licence": "CC BY 4.0"},
+                {"group": "Vegetation / water", "source": "Copernicus Sentinel-2 L2A NDVI and NDWI, 2023 dry-season median", "licence": "Copernicus open licence"},
+                {"group": "Soil", "source": "SoilGrids 2.0, 250 m", "licence": "CC BY 4.0"},
+                {"group": "Population", "source": "WorldPop 2024, 100 m", "licence": "CC BY 4.0"},
+                {"group": "Roads, hospitals, rivers", "source": "OpenStreetMap via Overpass API", "licence": "ODbL"},
+                {"group": "Boundaries", "source": "Survey Department of Sri Lanka (HDX COD-AB): 3 districts, DS and GN divisions", "licence": "CC BY-IGO"},
+                {"group": "Current conditions (context only)", "source": "Open-Meteo weather-model rainfall and GloFAS river discharge", "licence": "CC BY 4.0"},
+            ],
+            "result_images": sorted(p.name for p in real_data.RESULTS.glob("*.png")),
             "pipeline": [
-                {"step": 1, "name": "Inspect dataset", "script": "step1_inspect_dataset.py",
-                 "status": "done"},
-                {"step": 2, "name": "Filter Eastern Province rows", "script": "step2_filter_eastern_sl.py",
-                 "status": "done"},
-                {"step": 3, "name": "Validate Eastern data", "script": "step3_validate_eastern_sl.py",
-                 "status": "done"},
-                {"step": 4, "name": "Binary flood classification (LightGBM)",
-                 "script": "step4_binary_classification_eastern.py", "status": "done"},
-                {"step": 5, "name": "Create severity target", "script": "step5_create_severity_target.py",
-                 "status": "done"},
-                {"step": 6, "name": "Severity classification", "script": "step6_severity_classification.py",
-                 "status": "done"},
-                {"step": 7, "name": "Spatial severity models: LR, RF, LightGBM, XGBoost, ANN 13-64-32-16-3",
-                 "script": "scripts/train_spatial_severity.py", "status": "done",
-                 "note": "Three classes, 5-fold CV grid search, district and pre-2025/2025 hold-outs, SHAP and PDP. Synthetic labels."},
-                {"step": 8, "name": "LSTM / Bi-LSTM rainfall and discharge forecasts (1-3 days)",
+                {"step": 0, "name": "Study area, GN divisions and 100 m grid", "script": "scripts/real_data/s00_study_area.py", "status": "done"},
+                {"step": 1, "name": "Flood labels from 3,423 Sentinel-1 scenes (Copernicus GFM)", "script": "scripts/real_data/s01_gfm_flood.py", "status": "done"},
+                {"step": 2, "name": "Terrain factors (Copernicus DEM)", "script": "scripts/real_data/s02_terrain.py", "status": "done"},
+                {"step": 3, "name": "Land cover and population", "script": "scripts/real_data/s03_landcover_population.py", "status": "done"},
+                {"step": 4, "name": "Roads, hospitals and rivers (OpenStreetMap)", "script": "scripts/real_data/s04_osm.py", "status": "done"},
+                {"step": 5, "name": "Soil and long-term rainfall", "script": "scripts/real_data/s05_soil_rain.py", "status": "done"},
+                {"step": 6, "name": "Vegetation and water indices (Sentinel-2)", "script": "scripts/real_data/s06_sentinel2_indices.py", "status": "done"},
+                {"step": 7, "name": "Join every layer into the dataset", "script": "scripts/real_data/s07_assemble.py", "status": "done"},
+                {"step": 8, "name": "Severity models: LR, RF, LightGBM, XGBoost, ANN with spatial validation and SHAP",
+                 "script": "scripts/train_real_severity.py", "status": "done",
+                 "note": "Test set = 30% of 10 km blocks never seen in training; 5-fold block cross-validation; leave-one-district-out."},
+                {"step": 9, "name": "Website files: GN profiles, map and town baselines", "script": "scripts/real_data/s08_web_export.py", "status": "done"},
+                {"step": 10, "name": "LSTM / Bi-LSTM rainfall and discharge forecasts (1-3 days)",
                  "script": "scripts/train_temporal_lstm.py", "status": "done",
                  "note": "Real CHIRPS daily rainfall and GloFAS modelled discharge; temporal and leave-one-town-out hold-outs."},
-                {"step": 9, "name": "Hybrid stacking meta-model + SHAP", "script": "scripts/train_hybrid_fusion.py",
-                 "status": "done",
-                 "note": "Logistic Regression meta-model over spatial scores and Bi-LSTM forecasts. Synthetic labels."},
-                {"step": 10, "name": "Dashboards", "script": "app.py (Streamlit) + backend/ + frontend/",
-                 "status": "done",
-                 "note": "Streamlit is the proposal dashboard; this React site is an extra scenario demo."},
             ],
-            "limitations": [
-                "All 3,022 Eastern rows (and all 25,000 rows) are synthetic - is_synthetic is True for every row.",
-                "Severity has no Medium rows: Low 2,745 and High 277 only, so the model can only output Low or High.",
-                f"Recall is {metrics['recall']:.2f} on the held-out test set - many actual floods are missed.",
-                "The flood dataset has no real event dates, so the temporal LSTM/Bi-LSTM models use real CHIRPS daily rainfall and modelled GloFAS discharge instead.",
-                "No live feeds, sensors or official warning channels are connected.",
-                "Not an early-warning tool and not for real emergency decisions.",
-                "Slope and TRI are absent from the dataset, so two factors Kurugama et al. (2024) used cannot be compared.",
-            ],
+            "limitations": real_data.LIMITATIONS,
             "planned_work": [
-                "Obtain a verified flood-event inventory (Disaster Management Centre) to validate on real floods",
-                "Obtain Irrigation Department gauge water levels to replace modelled GloFAS discharge",
-                "Select a river basin and add DEM-derived slope, TRI, TWI and STI",
+                "Obtain Disaster Management Centre damage records to add depth/impact to the frequency-based severity",
+                "Obtain Irrigation Department gauge water levels to replace the water-level scenario input and modelled GloFAS discharge",
+                "Replace placeholder shelters with the official evacuation-centre list",
             ],
             "references": [
                 {
                     "citation": "Kurugama et al. (2024). A comparative spatial analysis of flood susceptibility using machine learning and statistical models.",
                     "note": "Different region and task. Reports F1 0.907, AUC 0.970, Kappa 0.813. Datasets differ; no claim is made that our model performs better.",
-                    "our_values": {"f1": 0.529, "auc": 0.944, "kappa": 0.493},
-                    "their_values": {"f1": 0.907, "auc": 0.970, "kappa": 0.813},
+                },
+                {
+                    "citation": "Copernicus Emergency Management Service (2025). Global Flood Monitoring product user manual.",
+                    "note": "Source of the flood labels (ensemble of three Sentinel-1 flood-mapping algorithms).",
                 },
                 {
                     "citation": "Lundberg, S. M., & Lee, S.-I. (2017). A unified approach to interpreting model predictions (SHAP).",
-                    "note": "Method used in step9_shap_eastern_sl.py.",
+                    "note": "Used to rank the real factors (scripts/train_real_severity.py).",
                 },
                 {
                     "citation": "Ke, G., et al. (2017). LightGBM: A highly efficient gradient boosting decision tree.",
-                    "note": "The classifier used in steps 4 and 6.",
+                    "note": "One of the five severity models.",
                 },
             ],
-            "kurugama_neutral_note": metrics.get("kurugama_2024", {}).get("note"),
             "placeholder": False,
         }
 
     # -----------------------------------------------------------------
-    # Result PNGs for the methodology page. Whitelisted by filename so
-    # CSVs, source code and the model artefact are NEVER served.
+    # Result PNGs for the methodology page, from experiments/real_severity/.
+    # Whitelisted by name so CSVs, source code and model files are NEVER served.
     # -----------------------------------------------------------------
     @app.get("/static/{image_name}")
     def result_image(image_name: str):
         if not image_name.endswith(".png") or "/" in image_name or "\\" in image_name:
             raise HTTPException(status_code=404, detail="Not a result image")
-        path = data_layer.PROJECT_ROOT / image_name
-        if not path.exists():
+        path = real_data.RESULTS / image_name
+        if not path.is_file():
             raise HTTPException(status_code=404, detail="Image not found")
         return FileResponse(str(path), media_type="image/png")
 

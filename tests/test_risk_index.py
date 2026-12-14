@@ -59,17 +59,35 @@ def test_climate_change_at_least_extreme_for_every_town():
         assert climate["index"] >= extreme["index"]
 
 
-def test_scenario_rainfall_uses_csv_percentiles():
+def test_scenario_rainfall_uses_real_chirps_percentiles():
+    # 7-day CHIRPS totals at the six towns, 2015-01 to 2026-09 (data/daily/chirps_daily_rainfall.csv)
     config = risk.load_config()
-    assert risk.scenario_rainfall("Normal") == pytest.approx(69.1, abs=0.01)
-    assert risk.scenario_rainfall("Moderate") == pytest.approx(113.3, abs=0.01)
-    assert risk.scenario_rainfall("Heavy") == pytest.approx(159.79, abs=0.01)
-    assert risk.scenario_rainfall("Extreme") == pytest.approx(241.411, abs=0.01)
+    assert risk.scenario_rainfall("Normal") == pytest.approx(10.284, abs=0.01)
+    assert risk.scenario_rainfall("Moderate") == pytest.approx(37.954, abs=0.01)
+    assert risk.scenario_rainfall("Heavy") == pytest.approx(89.327, abs=0.01)
+    assert risk.scenario_rainfall("Extreme") == pytest.approx(227.305, abs=0.01)
     # Climate Change = Extreme x PLACEHOLDER multiplier from the config
     multiplier = float(config["scenarios"]["Climate Change"]["rainfall_multiplier"])
     assert risk.scenario_rainfall("Climate Change") == pytest.approx(
-        241.411 * multiplier, abs=0.05
+        227.305 * multiplier, abs=0.05
     )
+
+
+def test_town_inputs_come_from_real_data():
+    from core import real_data
+
+    real = real_data.town_baselines()["towns"]
+    for town in risk.town_names():
+        inputs = risk.compute_index(town, "Normal")["inputs"]
+        assert inputs["elevation_m_baseline"] == real[town]["elevation_m"]
+        assert inputs["distance_to_river_m_baseline"] == real[town]["distance_to_river_m"]
+        assert inputs["historical_flood_days_baseline"] == real[town]["mean_flood_days"]
+
+
+def test_config_has_no_synthetic_csv_values():
+    text = risk.CONFIG_PATH.read_text(encoding="utf-8")
+    assert "eastern_sl_flood_data.csv" not in text
+    assert "baseline_" not in text
 
 
 def test_water_level_has_no_dataset_source():

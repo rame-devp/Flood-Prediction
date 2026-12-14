@@ -2,7 +2,7 @@
   "name": "floodguard-frontend",
   "private": true,
   "version": "0.1.0",
-  "description": "FloodGuard research prototype UI (synthetic data, demo only)",
+  "description": "FloodGuard research prototype UI (real satellite flood records, demo only)",
   "type": "module",
   "scripts": {
     "dev": "vite",

@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { Logo } from "./Navbar.jsx";
 
 const NOTICE =
-  "Research prototype using synthetic data. Not for real emergency decisions.";
+  "Research prototype built on real satellite flood records (Copernicus GFM, 2015-2026). Not for real emergency decisions.";
 
 /**
  * Dark navy footer. No social icons (the team has supplied no real
@@ -33,7 +33,7 @@ export default function Footer({ config }) {
             <ul className="mt-3 space-y-2 text-sm text-white/80">
               <li><a className="hover:text-teal" href="#home">Home</a></li>
               <li><a className="hover:text-teal" href="#hazard-map">Hazard Map</a></li>
-              <li><a className="hover:text-teal" href="#predict">Predict</a></li>
+              <li><a className="hover:text-teal" href="#predict">Check a place</a></li>
               <li><Link className="hover:text-teal" to="/methodology">Methodology</Link></li>
             </ul>
           </nav>

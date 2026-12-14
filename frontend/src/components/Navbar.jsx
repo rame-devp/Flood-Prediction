@@ -45,7 +45,7 @@ export function Logo({ dark = false }) {
 }
 
 /**
- * Glass navbar with anchor links and the teal "Predict" pill
+ * Glass navbar with anchor links and the teal "Check a place" pill
  * (the mockup's Login button - this system has no accounts).
  */
 export default function Navbar() {
@@ -109,7 +109,7 @@ export default function Navbar() {
               href="#predict"
               className="pill-button inline-block px-5 py-2 text-sm"
             >
-              Predict
+              Check a place
             </a>
           </li>
         </ul>
@@ -168,7 +168,7 @@ export default function Navbar() {
                 onClick={() => setOpen(false)}
                 className="pill-button mt-1 block px-3 py-2.5 text-center text-sm"
               >
-                Predict
+                Check a place
               </a>
             </li>
           </ul>

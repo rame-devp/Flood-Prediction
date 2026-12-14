@@ -5,9 +5,11 @@ It follows the project proposal *AI-Based Flood Hazard Detection and Severity
 Classification in Eastern Sri Lanka: A Hybrid Spatial–Temporal Machine Learning
 and Deep Learning Framework*.
 
-> **Research prototype — not an early-warning system.** Rainfall and river
-> data are real; the flood-severity labels are synthetic. Do not use outputs for
-> warnings, evacuation or other emergency decisions (proposal Section 12.7).
+> **Research prototype — not an early-warning system.** The website's flood-severity
+> models are trained on real satellite-observed flooding (Copernicus GFM, 2015–2026)
+> and real terrain, land, soil, rainfall and access data. The earlier Streamlit
+> experiments used a synthetic Kaggle dataset. Do not use outputs for warnings,
+> evacuation or other emergency decisions (proposal Section 12.7).
 
 ## Who did what
 
@@ -24,7 +26,11 @@ the review and testing of the results, and the presentations.
 | CHIRPS v2.0 monthly rainfall, 6 towns, Jan 2015 – latest month | **Real** (satellite + station) | `data/chc/eastern_sri_lanka_chirps_monthly_*.csv` |
 | CHIRPS v2.0 daily rainfall, 6 towns (NASA SERVIR ClimateSERV) | **Real** | `data/daily/chirps_daily_rainfall.csv` |
 | GloFAS daily river discharge, 6 towns (Open-Meteo Flood API) | **Modelled** from real weather; stands in for gauge water level | `data/daily/glofas_daily_discharge.csv` |
-| Kaggle "Sri Lanka Flood Risk & Inundation" (3,022 Eastern rows) | **Synthetic** (`is_synthetic = True` on every row; coordinates do not match district labels) | `eastern_sl_flood_data.csv` |
+| Copernicus GFM flood extent, 3,423 Sentinel-1 scenes, 2015–2026 | **Real** (satellite-observed; the website's severity labels) | `data/real/gfm_gn_flood_events.csv` |
+| Copernicus DEM, ESA WorldCover, WorldPop, SoilGrids, CHIRPS grids, Sentinel-2, OpenStreetMap | **Real** (35 factors per 100 m cell) | `data/real/eastern_sl_real_training.csv` |
+| Kaggle "Sri Lanka Flood Risk & Inundation" (3,022 Eastern rows) | **Synthetic** (`is_synthetic = True` on every row; coordinates do not match district labels). Earlier Streamlit experiment only; the website does not use it | `eastern_sl_flood_data.csv` |
+
+How the real dataset is built, and its limits: `data/real/DATA_CARD.md`.
 
 The six towns are Batticaloa Town, Kattankudy (Batticaloa), Ampara Town,
 Kalmunai (Ampara), Trincomalee Town and Kinniya (Trincomalee).
@@ -48,6 +54,11 @@ use `.venv/bin/python` and forward slashes):
 .\.venv\Scripts\python.exe scripts\train_hybrid_fusion.py
 ```
 
+The real dataset and its models are built on GitHub's servers by the
+**Real data pipeline** action (`.github/workflows/real-data.yml`:
+`scripts/real_data/s00`–`s08` and `scripts/train_real_severity.py`, about 2 hours).
+It commits the small outputs to `data/real/` and `experiments/real_severity/`.
+
 | Proposal item | Where |
 |---|---|
 | 3-class severity labels (Table 4, reconciled) | `core/severity.py` |
@@ -56,12 +67,14 @@ use `.venv/bin/python` and forward slashes):
 | LSTM / Bi-LSTM, temporal and leave-one-town-out hold-outs | `scripts/train_temporal_lstm.py` → `experiments/temporal_lstm/` |
 | Hybrid fusion + SHAP/PDP | `scripts/train_hybrid_fusion.py` → `experiments/hybrid_fusion/` |
 | Streamlit dashboard: map, forecast, SHAP viewers, input form, export | `app.py`, `core/research_results.py` |
+| Real-data severity models + website files | `scripts/train_real_severity.py` → `experiments/real_severity/`, `scripts/real_data/s08_web_export.py` → `data/real/web/` |
 
-## Results (2 November 2026)
+## Results
 
 | Component | Data | Main result |
 |---|---|---|
-| Spatial severity (5 models, 907 test rows) | Synthetic labels | Best macro-F1: LightGBM 0.544 (RF 0.543, XGBoost 0.517, ANN 0.505, LR 0.479) |
+| Real-data severity (5 models, 30% of 10 km blocks held out) | Real labels (GFM) | Best macro-F1: Random Forest 0.656 (XGBoost 0.652, LightGBM 0.650, LR 0.631, ANN 0.615); Kappa 0.50, AUC 0.85. Leaving out a whole district: macro-F1 0.55–0.64. Main drivers (SHAP): elevation, height above drainage, slope |
+| Spatial severity (5 models, 907 test rows), 2 Nov 2026 | Synthetic labels | Best macro-F1: LightGBM 0.544 (RF 0.543, XGBoost 0.517, ANN 0.505, LR 0.479) |
 | Bi-LSTM river discharge, test 2024+ | Real/modelled | NSE 0.91 / 0.79 / 0.69 at 1 / 2 / 3 days; persistence 0.90 / 0.73 / 0.58 |
 | Bi-LSTM discharge, leave-one-town-out | Real/modelled | Day-1 NSE 0.88–0.92 on the unseen town |
 | Bi-LSTM daily rainfall, test 2024+ | Real | NSE 0.07 at day 1, about the same as climatology (0.08) |
@@ -78,7 +91,7 @@ deck is unchanged.
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 run.bat              # Streamlit research dashboard (the proposal's dashboard)
-run.bat react        # React + FastAPI scenario site at http://127.0.0.1:8000
+run.bat react        # React + FastAPI site on the real dataset, http://127.0.0.1:8000
 ```
 
 On macOS/Linux: `./run.sh` (Streamlit) or `./run.sh react`. The React site
@@ -103,7 +116,10 @@ needs `cd frontend && npm install && npm run build` first.
 
 ## Limitations
 
-- Flood labels are synthetic, so classification and hybrid scores test the
+- Real dataset: see the limitations in `data/real/DATA_CARD.md` (radar sees
+  flooding only every 6–12 days and not under dense vegetation or in towns;
+  severity means flood frequency, not depth or damage).
+- Earlier experiment: flood labels are synthetic, so classification and hybrid scores test the
   method, not real-world skill. Comparison with Kurugama et al. (2024) is shown
   side by side but is not like-for-like.
 - The district hold-out on the synthetic data checks label transfer, not

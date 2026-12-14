@@ -51,12 +51,12 @@ export const api = {
       `/api/dashboard?location=${encodeURIComponent(location)}` +
         `&scenario=${encodeURIComponent(scenario)}`
     ),
-  predict: (inputs) =>
-    request("/api/predict", { method: "POST", body: JSON.stringify(inputs) }),
   metrics: () => request("/api/metrics"),
   featureImportance: () => request("/api/feature-importance"),
   districtSummary: () => request("/api/district-summary"),
-  presets: () => request("/api/presets"),
+  places: () => request("/api/places"),
+  place: (gnId) => request(`/api/places/${encodeURIComponent(gnId)}`),
+  hazardMap: () => request("/api/hazard-map"),
   methodology: () => request("/api/methodology"),
   shelters: (location) =>
     request(
@@ -65,10 +65,6 @@ export const api = {
   riskMatrix: () => request("/api/risk-matrix"),
   currentConditions: (location) =>
     request(`/api/current-conditions/${encodeURIComponent(location)}`),
-  predictCurrent: (location) =>
-    request(`/api/predict/current/${encodeURIComponent(location)}`, {
-      method: "POST",
-    }),
   floodStory: () => request("/api/flood-story"),
   researchSummary: () => request("/api/research-summary"),
   chirpsForecast: (location) =>

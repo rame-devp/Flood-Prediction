@@ -9,15 +9,17 @@ multiplier, per-town baseline and threshold is marked
 "PLACEHOLDER - team to confirm".
 
 Inputs per town and scenario:
-  rainfall      - scenario rainfall from CSV percentiles of rainfall_7d_mm
+  rainfall      - percentiles of real 7-day CHIRPS rainfall at the six towns
                   (Normal=p50, Moderate=p75, Heavy=p90, Extreme=p99;
-                  Climate Change = Extreme x a PLACEHOLDER multiplier)
-  water level   - SCENARIO INPUT from risk_config.yaml. There is NO
-                  water-level column in the dataset (placeholder only).
-  elevation     - per-town baseline derived from the district mean in the
-                  CSV (see risk_config.yaml for the exact derivation)
-  distance      - per-town baseline, same derivation
-  historical    - per-town baseline, same derivation
+                  Climate Change = Extreme x a PLACEHOLDER multiplier),
+                  normalised by the largest observed 7-day total
+  water level   - SCENARIO INPUT from risk_config.yaml. There is no
+                  measured water-level source (placeholder only).
+  elevation     - real: median Copernicus DEM height within 2 km of the town
+  distance      - real: median distance to an OpenStreetMap river within 2 km
+  historical    - real: mean days seen flooded by Sentinel-1 (Copernicus GFM)
+                  within 2 km, 2015-2026
+  (data/real/web/towns.json, written by scripts/real_data/s08_web_export.py)
 """
 
 from __future__ import annotations
@@ -29,6 +31,7 @@ from typing import Any
 import yaml
 
 from core import data as data_layer
+from core import real_data
 
 CONFIG_PATH = data_layer.RISK_CONFIG_YAML
 
@@ -160,21 +163,24 @@ def compute_index(town: str, scenario: str) -> dict[str, Any]:
     weights = {k: float(v) for k, v in config["weights"].items()}
     norm = config["normalisation"]
     town_cfg = config["towns"][town]
+    real = real_data.town_baselines()
+    base, refs = real["towns"][town], real["normalisation"]
 
     rainfall_mm = scenario_rainfall(scenario)
     water_m = scenario_water_level(scenario)
 
-    rainfall_factor = _clamp01(rainfall_mm / float(norm["rainfall_ref_mm"]))
+    rainfall_factor = _clamp01(rainfall_mm / _percentiles(config)["max"])
     water_factor = _clamp01(water_m / float(norm["water_level_ref_m"]))
 
-    elevation_m = float(town_cfg["baseline_elevation_m"])
-    distance_m = float(town_cfg["baseline_distance_to_river_m"])
-    historical = float(town_cfg["baseline_historical_flood_count"])
+    # Real baselines: medians of the 100 m cells within 2 km of the town (scripts/real_data/s08).
+    elevation_m = float(base["elevation_m"])
+    distance_m = float(base["distance_to_river_m"])
+    historical = float(base["mean_flood_days"])
 
     # Lower elevation = riskier, shorter distance to river = riskier.
-    elevation_factor = _clamp01(1.0 - elevation_m / float(norm["elevation_ref_m"]))
-    distance_factor = _clamp01(1.0 - distance_m / float(norm["distance_ref_m"]))
-    historical_factor = _clamp01(historical / float(norm["historical_flood_ref"]))
+    elevation_factor = _clamp01(1.0 - elevation_m / float(refs["elevation_ref_m"]))
+    distance_factor = _clamp01(1.0 - distance_m / float(refs["distance_ref_m"]))
+    historical_factor = _clamp01(historical / float(refs["flood_days_ref"]))
 
     factors = {
         "rainfall": round(rainfall_factor, 4),
@@ -200,7 +206,7 @@ def compute_index(town: str, scenario: str) -> dict[str, Any]:
             "water_level_m": water_m,
             "elevation_m_baseline": elevation_m,
             "distance_to_river_m_baseline": distance_m,
-            "historical_flood_count_baseline": historical,
+            "historical_flood_days_baseline": historical,
         },
         "disclaimer": HEURISTIC_NOTE,
         "placeholder": True,

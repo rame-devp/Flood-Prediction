@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
+import api from "../api.js";
 
 const CLASS_COLORS = {
   Low: "#7fd1b0",
@@ -15,6 +16,23 @@ const DISTRICT_CENTROIDS = {
   Ampara: { lat: 7.2975, lng: 81.682, zoom: 10 },
   Trincomalee: { lat: 8.5874, lng: 81.2152, zoom: 10 },
 };
+
+// GN-division shading: share of area (observed) or model probability (predicted).
+const SHADE_STEPS = [
+  [0.5, "#ef6b73"],
+  [0.25, "#f0975a"],
+  [0.1, "#e8c66a"],
+  [0.02, "#8fb4d9"],
+  [0, "#2a3b4d"],
+];
+const MAP_MODES = {
+  observed: { key: "flooded_share", label: "Seen flooded by satellite (share of area, 2015–2026)" },
+  predicted: { key: "p_flood", label: "Model flood probability (trained on the real record)" },
+};
+const shade = (v) => (v === null || v === undefined ? null : SHADE_STEPS.find(([min]) => v >= min)[1]);
+const escapeHtml = (s) =>
+  String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const asPct = (v) => (v === null || v === undefined ? "no data" : `${(v * 100).toFixed(1)}%`);
 
 function townIcon(color) {
   return L.divIcon({
@@ -73,6 +91,9 @@ export default function HazardMap({ dashboard, location, setLocation }) {
   const layersRef = useRef(null);
   const [tilesOk, setTilesOk] = useState(true);
   const [query, setQuery] = useState("");
+  const [gnData, setGnData] = useState(null);
+  const [gnError, setGnError] = useState(null);
+  const [mode, setMode] = useState("observed");
 
   const towns = dashboard?.towns || [];
 
@@ -110,7 +131,11 @@ export default function HazardMap({ dashboard, location, setLocation }) {
     });
     tiles.addTo(map);
 
-    layersRef.current = { markers: L.layerGroup().addTo(map), circles: L.layerGroup().addTo(map) };
+    layersRef.current = {
+      gn: L.layerGroup().addTo(map),
+      circles: L.layerGroup().addTo(map),
+      markers: L.layerGroup().addTo(map),
+    };
 
     // Invalidate size after layout settles (rounded card animation).
     setTimeout(() => map.invalidateSize(), 250);
@@ -120,6 +145,42 @@ export default function HazardMap({ dashboard, location, setLocation }) {
       mapInstance.current = null;
     };
   }, []);
+
+  // Real GN divisions (Copernicus GFM flood record + model), loaded once.
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .hazardMap()
+      .then((data) => !cancelled && setGnData(data))
+      .catch((err) => !cancelled && setGnError(err.message));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    const layers = layersRef.current;
+    if (!layers || !gnData) return;
+    layers.gn.clearLayers();
+    const key = MAP_MODES[mode].key;
+    L.geoJSON(gnData, {
+      style: (feature) => {
+        const color = shade(feature.properties[key]);
+        return color
+          ? { color: "#0a0b10", weight: 0.4, fillColor: color, fillOpacity: 0.55 }
+          : { color: "#0a0b10", weight: 0.4, fillOpacity: 0 };
+      },
+      onEachFeature: (feature, layer) => {
+        const p = feature.properties;
+        layer.bindPopup(
+          `<strong>${escapeHtml(p.name)}</strong><br/>${escapeHtml(p.ds_division)} DS · ${escapeHtml(p.district)}` +
+            `<br/>Seen flooded: ${asPct(p.flooded_share)} of area` +
+            `<br/>Average days flooded: ${p.mean_flood_days ?? "no data"}` +
+            `<br/>Model flood probability: ${asPct(p.p_flood)}`
+        );
+      },
+    }).addTo(layers.gn);
+  }, [gnData, mode]);
 
   // Redraw markers whenever the scenario changes.
   useEffect(() => {
@@ -179,6 +240,12 @@ export default function HazardMap({ dashboard, location, setLocation }) {
       mapInstance.current.flyTo([centre.lat, centre.lng], centre.zoom, {
         duration: 0.8,
       });
+      return;
+    }
+
+    const gn = gnData?.features.find((f) => (f.properties.name || "").toLowerCase().includes(term));
+    if (gn && mapInstance.current) {
+      mapInstance.current.flyToBounds(L.geoJSON(gn).getBounds(), { duration: 0.8, maxZoom: 14 });
     }
   }
 
@@ -191,11 +258,12 @@ export default function HazardMap({ dashboard, location, setLocation }) {
     const districtMatch = Object.keys(DISTRICT_CENTROIDS).some((name) =>
       name.toLowerCase().includes(term)
     );
-    if (!townMatch && !districtMatch) {
-      return `No town or district matches "${query}". Try one of the six demo towns.`;
+    const gnMatch = gnData?.features.some((f) => (f.properties.name || "").toLowerCase().includes(term));
+    if (!townMatch && !districtMatch && !gnMatch) {
+      return `No town, district or GN division matches "${query}".`;
     }
     return null;
-  }, [query, towns]);
+  }, [query, towns, gnData]);
 
   return (
     <section id="hazard-map" className="mx-auto max-w-[1200px] px-4 sm:px-6">
@@ -213,7 +281,7 @@ export default function HazardMap({ dashboard, location, setLocation }) {
             <div>
               <h2 className="text-2xl font-bold text-navy">Hazard Map</h2>
               <p className="text-sm text-muted">
-                Six demo towns, coloured by scenario risk class.
+                GN divisions from the real satellite flood record, plus the six towns' scenario risk.
               </p>
             </div>
           </div>
@@ -221,7 +289,7 @@ export default function HazardMap({ dashboard, location, setLocation }) {
           {/* Search box: Refined with glass-like look */}
           <form onSubmit={runSearch} role="search" className="w-full sm:w-80">
             <label htmlFor="map-search" className="sr-only">
-              Search by town or district
+              Search by town, district or GN division
             </label>
             <div className="relative group">
               <span
@@ -238,7 +306,7 @@ export default function HazardMap({ dashboard, location, setLocation }) {
                 type="search"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="Search by town or district..."
+                placeholder="Search town, district or GN division..."
                 className="w-full rounded-full border border-map-border bg-panel/50 py-2.5 pl-9 pr-4 text-sm text-ink placeholder:text-muted transition-all focus:border-teal focus:bg-white/10 focus:ring-4 focus:ring-teal/10 outline-none"
               />
             </div>
@@ -249,6 +317,27 @@ export default function HazardMap({ dashboard, location, setLocation }) {
             )}
           </form>
         </div>
+
+        <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label="Map shading">
+          {Object.keys(MAP_MODES).map((value) => (
+            <button
+              key={value}
+              type="button"
+              onClick={() => setMode(value)}
+              aria-pressed={mode === value}
+              className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+                mode === value ? "border-teal bg-teal/30 text-navy" : "border-map-border text-muted hover:text-navy"
+              }`}
+            >
+              {value === "observed" ? "Observed floods" : "Model prediction"}
+            </button>
+          ))}
+        </div>
+        {gnError && (
+          <p role="alert" className="mb-3 text-xs text-alert-urgent-ink">
+            GN divisions could not load: {gnError}
+          </p>
+        )}
 
         {/* Map frame: Higher radius and stronger shadow to match design */}
         <div className="relative overflow-hidden rounded-[24px] border border-map-border bg-map-land shadow-inner">
@@ -267,6 +356,17 @@ export default function HazardMap({ dashboard, location, setLocation }) {
           {/* Legend: Polished with glass effect */}
           <div className="absolute bottom-4 right-4 z-[1000] rounded-2xl border border-white/10 bg-[#0d0f15]/85 p-4 text-xs shadow-lg backdrop-blur-md">
             <p className="mb-2 font-bold text-navy">Legend</p>
+            <p className="mb-2 max-w-[200px] text-[11px] leading-4 text-muted">{MAP_MODES[mode].label}</p>
+            <ul className="mb-3 space-y-1">
+              {SHADE_STEPS.map(([min, color], i) => (
+                <li key={min} className="flex items-center gap-2">
+                  <span className="inline-block h-3 w-3 rounded-sm" style={{ background: color }} />
+                  <span className="text-muted">
+                    {i === 0 ? `${min * 100}% or more` : `${min * 100}–${SHADE_STEPS[i - 1][0] * 100}%`}
+                  </span>
+                </li>
+              ))}
+            </ul>
             <ul className="space-y-2">
               <li className="flex items-center gap-2">
                 <span className="inline-block h-3 w-3 rounded-full bg-teal opacity-60" />
@@ -285,12 +385,11 @@ export default function HazardMap({ dashboard, location, setLocation }) {
         </div>
 
         <p className="mt-4 text-center text-xs font-medium text-navy">
-          Illustrative scenario overlay, not a measured flood extent
+          Shaded divisions: real Copernicus GFM (Sentinel-1) flood observations 2015–2026, or the model trained on them.
         </p>
         <p className="mt-1 text-center text-[11px] text-muted">
-          Scenario-based demo values from the team risk index. Dataset
-          coordinates are not plotted: they are synthetic and do not match
-          real districts.
+          Town circles are illustrative scenario overlays from the team risk index, not measured flood extents.
+          Satellites pass every 6–12 days, so short floods can be missed.
         </p>
       </div>
     </section>

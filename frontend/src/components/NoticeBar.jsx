@@ -1,5 +1,5 @@
 const DEFAULT_TEXT =
-  "Research prototype using synthetic data. Not for real emergency decisions.";
+  "Research prototype built on real satellite flood records (Copernicus GFM, 2015-2026). Not for real emergency decisions.";
 
 /** Slim persistent notice bar pinned above everything. */
 export default function NoticeBar({ text }) {

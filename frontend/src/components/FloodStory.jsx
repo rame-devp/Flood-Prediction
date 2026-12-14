@@ -235,7 +235,7 @@ export default function FloodStory() {
               </div>
             ))}
           </div>
-          {summary && (
+          {summary?.unseen_town_flow_nse_day1 && (
             <p className="mt-5 text-xs leading-5 text-muted">
               On a town left out of training: {summary.unseen_town_flow_nse_day1.min}–{summary.unseen_town_flow_nse_day1.max} one day ahead.
             </p>
@@ -244,7 +244,7 @@ export default function FloodStory() {
 
         <article className="card p-7">
           <p className="eyebrow">Severity models</p>
-          <p className="mt-4 text-sm leading-6 text-ink/85">Macro-F1 on Low / Medium / High (synthetic labels).</p>
+          <p className="mt-4 text-sm leading-6 text-ink/85">Macro-F1 on Low / Medium / High, learned from real satellite-observed floods (Copernicus GFM 2015–2026), tested on areas the model never saw.</p>
           <ul className="mt-5 space-y-2.5">
             {(summary?.severity_models || []).map((m) => (
               <li key={m.model} className="flex items-center gap-3 text-xs">
@@ -264,11 +264,11 @@ export default function FloodStory() {
           <p className="mt-4 text-sm leading-6 text-ink/85">
             Rain from rain history alone is hard: day-ahead NSE{" "}
             <b className="text-white">{rainNse[0]?.toFixed(2) ?? "—"}</b>, close to the seasonal
-            average ({climNse[0]?.toFixed(2) ?? "—"}). The flood-severity labels are synthetic, so
-            the severity scores test the method, not real floods.
+            average ({climNse[0]?.toFixed(2) ?? "—"}). Severity means how often a place
+            floods, not how deep: satellites pass every 6–12 days, so short floods can be missed.
           </p>
           <p className="mt-4 text-sm leading-6 text-ink/85">
-            Next: verified flood records from the Disaster Management Centre and
+            Next: damage records from the Disaster Management Centre and
             gauge levels from the Irrigation Department.
           </p>
         </article>
