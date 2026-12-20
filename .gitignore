@@ -31,3 +31,8 @@ frontend/dist/
 !.vscode/launch.json
 !.vscode/tasks.json
 !.vscode/settings.json
+# Large real-data outputs kept on this machine (too big for GitHub)
+data/real/eastern_sl_real_cells.parquet
+data/real/grid.json.bak
+experiments/real_severity/models.joblib
+experiments/real_severity/cell_predictions.parquet
