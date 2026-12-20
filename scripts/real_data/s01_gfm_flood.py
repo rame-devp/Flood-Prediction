@@ -17,7 +17,9 @@ from __future__ import annotations
 import argparse
 import json
 import time
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from datetime import date
+from itertools import groupby
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -80,13 +82,13 @@ def process_scene(row: dict, grid: dict):
 
 
 def list_scenes(path: Path) -> None:
-    """Every GFM scene over the study area, 2015 to 29 Nov 2026 (fixed end so the dataset is reproducible)."""
+    """Every GFM scene over the study area, 2015 to today."""
     import geopandas as gpd
     from pystac_client import Client
 
     bbox = list(gpd.read_file(REAL / "districts.geojson").to_crs(4326).total_bounds)
     items = Client.open("https://stac.eodc.eu/api/v1").search(
-        collections=["GFM"], bbox=bbox, datetime="2015-01-01/2026-11-29", limit=500).items()
+        collections=["GFM"], bbox=bbox, datetime=f"2015-01-01/{date.today().isoformat()}", limit=500).items()
     href = lambda i, k: i.assets[k].href if k in i.assets else None
     rows = [{"id": i.id, "dt": i.datetime.isoformat(), "tile": i.properties.get("Equi7Tile"),
              "flood": href(i, "ensemble_flood_extent"), "excl": href(i, "exclusion_mask"),
@@ -98,7 +100,7 @@ def list_scenes(path: Path) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--workers", type=int, default=8)
+    ap.add_argument("--workers", type=int, default=16)
     ap.add_argument("--limit", type=int, default=0)
     args = ap.parse_args()
 
@@ -117,28 +119,38 @@ def main() -> None:
 
     n_obs = np.zeros((grid["height"], grid["width"]), dtype="uint16")
     n_flood = np.zeros_like(n_obs)
-    per_date: dict[str, np.ndarray] = {}         # date -> boolean flooded map (union of scenes)
-    scene_log = []
-    t0 = time.time()
+    scene_log, per_date = [], []
+    t0, done = time.time(), 0
+
+    def safe(r):
+        try:
+            return r, process_scene(r, grid), None
+        except Exception as exc:  # keep going; record the failure
+            return r, None, str(exc)[:200]
 
     with ThreadPoolExecutor(max_workers=args.workers) as pool:
-        futures = {pool.submit(process_scene, r, grid): r for r in rows}
-        for k, fut in enumerate(as_completed(futures), 1):
-            r = futures.pop(fut)   # pop frees the scene's arrays; keeping all 3,400 ran the runner out of memory
-            try:
-                observed, flooded = fut.result()
-            except Exception as exc:  # keep going; record the failure
-                scene_log.append({"id": r["id"], "dt": r["dt"], "error": str(exc)[:200]})
-                continue
-            n_obs += observed.astype("uint16")
-            n_flood += flooded.astype("uint16")
-            day = r["dt"][:10]
-            per_date[day] = per_date.get(day, np.zeros_like(flooded)) | flooded
-            scene_log.append({"id": r["id"], "dt": r["dt"], "tile": r["tile"],
-                              "observed_km2": float((observed & inside).sum() / 100),
-                              "flooded_km2": float((flooded & inside).sum() / 100)})
-            if k % 100 == 0:
-                print(f"{k}/{len(rows)} scenes, {time.time() - t0:.0f}s", flush=True)
+        for day, group in groupby(rows, key=lambda r: r["dt"][:10]):
+            seen = np.zeros(gn.shape, bool)
+            wet = np.zeros(gn.shape, bool)
+            for r, result, error in pool.map(safe, list(group)):  # one date at a time keeps memory flat
+                done += 1
+                if error:
+                    scene_log.append({"id": r["id"], "dt": r["dt"], "error": error})
+                    continue
+                observed, flooded = result
+                n_obs += observed.astype("uint16")
+                n_flood += flooded.astype("uint16")
+                seen |= observed
+                wet |= flooded
+                scene_log.append({"id": r["id"], "dt": r["dt"], "tile": r["tile"],
+                                  "observed_km2": float((observed & inside).sum() / 100),
+                                  "flooded_km2": float((flooded & inside).sum() / 100)})
+            # keep only the in-district cells of each date, as compact bit arrays
+            per_date.append((day, np.packbits(seen[inside]), np.packbits(wet[inside])))
+            if len(per_date) % 50 == 0:
+                print(f"{done}/{len(rows)} scenes, {len(per_date)} dates, {time.time() - t0:.0f}s", flush=True)
+
+    assert sum("error" in x for x in scene_log) <= 0.01 * len(rows), "more than 1% of scenes failed"
 
     # Permanent water from the GFM reference water masks (all tiles/versions -> max).
     refw = np.zeros((grid["height"], grid["width"]), dtype="float32")
@@ -148,18 +160,22 @@ def main() -> None:
         refw = np.fmax(refw, np.nan_to_num(_to_grid(frac, tr, crs, grid), nan=0.0))
     permanent = refw >= 0.5
 
-    # Flood days per cell (a cell counts once per date even if several scenes saw it).
+    # Flood days per cell, and what the radar saw in each GN division on each date.
     flood_days = np.zeros_like(n_obs)
-    gn_rows = []
-    for day, fmap in sorted(per_date.items()):
-        fmap = fmap & ~permanent
-        flood_days += fmap.astype("uint16")
-        inside_flood = fmap & inside
-        if inside_flood.any():
-            ids, counts = np.unique(gn[inside_flood], return_counts=True)
-            for g, c in zip(ids, counts):
-                if g > 0:
-                    gn_rows.append({"date": day, "gn_id": int(g), "flooded_km2": c / 100})
+    days_inside = np.zeros(int(inside.sum()), dtype="uint16")
+    ids = gn[inside]
+    land = (ids > 0) & ~permanent[inside]
+    size = int(gn.max()) + 1
+    gn_rows, obs_rows = [], []
+    for day, seen, wet in per_date:
+        seen = np.unpackbits(seen, count=ids.size).astype(bool) & land
+        wet = np.unpackbits(wet, count=ids.size).astype(bool) & land
+        days_inside += wet.astype("uint16")
+        n_seen = np.bincount(ids[seen], minlength=size)
+        n_wet = np.bincount(ids[wet], minlength=size)
+        obs_rows += [(day, g, int(n_seen[g]), int(n_wet[g])) for g in np.nonzero(n_seen)[0]]
+        gn_rows += [{"date": day, "gn_id": int(g), "flooded_km2": n_wet[g] / 100} for g in np.nonzero(n_wet)[0]]
+    flood_days[inside] = days_inside
 
     n_flood[permanent] = 0
     write_layer("gfm_n_obs", n_obs, grid, nodata=65535, dtype="uint16",
@@ -174,6 +190,9 @@ def main() -> None:
     import pandas as pd
     pd.DataFrame(scene_log).sort_values("dt").to_csv(REAL / "gfm_scene_log.csv", index=False)
     pd.DataFrame(gn_rows).to_csv(REAL / "gfm_gn_flood_events.csv", index=False)
+    obs = pd.DataFrame(obs_rows, columns=["date", "gn_id", "observed_cells", "flooded_cells"])
+    assert (obs["flooded_cells"] <= obs["observed_cells"]).all()
+    obs.to_csv(REAL / "gfm_gn_observations.csv", index=False)
     ok = [s for s in scene_log if "error" not in s]
     print(f"done: {len(ok)} scenes ok, {len(scene_log) - len(ok)} failed, {len(per_date)} dates, "
           f"{time.time() - t0:.0f}s")

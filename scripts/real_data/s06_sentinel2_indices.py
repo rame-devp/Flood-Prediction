@@ -1,8 +1,8 @@
-"""Step 6: NDVI and NDWI from Sentinel-2 (dry-season 2023 median composite).
+"""Step 6: NDVI and NDWI from Sentinel-2 (dry-season 2026 median composite).
 
 Source: Copernicus Sentinel-2 Level-2A surface reflectance (ESA), via the
 Microsoft Planetary Computer STAC (free, anonymous access token).
-Dry season (May-Oct 2023) so the indices describe the land, not a flood.
+Dry season (May-Oct 2026) so the indices describe the land, not a flood.
 Clouds, shadows and snow are removed with the Scene Classification Layer (SCL).
 
 Layers: ndvi = (B08 - B04)/(B08 + B04)
@@ -42,7 +42,7 @@ def main():
     token = requests.get(TOKEN_URL, timeout=60).json()["token"]
     cat = Client.open(STAC)
     items = list(cat.search(collections=["sentinel-2-l2a"], bbox=[80.755, 6.511, 81.879, 8.988],
-                            datetime="2023-05-01/2023-10-31", query={"eo:cloud_cover": {"lt": 20}},
+                            datetime="2026-05-01/2026-10-31", query={"eo:cloud_cover": {"lt": 20}},
                             limit=500).items())
     by_tile = defaultdict(list)
     for it in items:
@@ -72,7 +72,7 @@ def main():
                               ("ndwi_gao", gao_s, "NDWI Gao (B08-B11)/(B08+B11)")]:
         arr = np.nanmedian(np.stack(stack), axis=0)
         write_layer(name, arr, grid, nodata=np.nan,
-                    description=f"Sentinel-2 L2A dry-season 2023 median {desc}; clouds removed with SCL")
+                    description=f"Sentinel-2 L2A dry-season 2026 median {desc}; clouds removed with SCL")
     print("indices written; cells with a value:", int(np.isfinite(arr).sum()))
 
 

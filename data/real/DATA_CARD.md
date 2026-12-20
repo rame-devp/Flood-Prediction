@@ -31,7 +31,7 @@ scene when at least half of it is flagged flooded.
 | Terrain | `elevation_m`, `slope_deg`, `aspect_sin`, `aspect_cos`, `plan_curvature`, `profile_curvature`, `tri`, `twi`, `sti`, `flow_accumulation_km2`, `hand_m`, `distance_to_drainage_m` | Copernicus DEM GLO-30, 30 m (ESA/Airbus, free licence). Slope/curvature/TRI at 25 m then averaged; TWI, STI, HAND and drainage from D8 flow routing on the 100 m DEM |
 | Rainfall | `rain_mean_annual_mm`, `rain_mean_wettest_month_mm`, `rain_p95_month_mm`, `rain_nem_mean_mm` | CHIRPS v2.0 monthly, Jan 2015 to the latest published month (UCSB Climate Hazards Center) |
 | Land cover | `landcover_class`, `built_up_pct`, `cropland_pct`, `tree_pct`, `wetland_pct` (`water_pct` kept for reference, not a model input) | ESA WorldCover 10 m v200, 2021 (CC BY 4.0) |
-| Vegetation / water | `ndvi`, `ndwi`, `ndwi_gao` | Copernicus Sentinel-2 L2A, dry-season (May–Oct) 2023 median, clouds removed with the scene classification layer |
+| Vegetation / water | `ndvi`, `ndwi`, `ndwi_gao` | Copernicus Sentinel-2 L2A, dry-season (May–Oct) 2026 median, clouds removed with the scene classification layer |
 | Soil | `clay_pct`, `sand_pct`, `silt_pct`, `soil_organic_carbon_gkg` (0–30 cm), `soil_wrb_class` | SoilGrids 2.0, 250 m (ISRIC, CC BY 4.0) |
 | People | `population_density_per_km2` | WorldPop Global2 R2025A, constrained 100 m, Sri Lanka 2024 (CC BY 4.0) |
 | Access | `distance_to_road_m`, `distance_to_major_road_m`, `road_density_km_per_km2`, `distance_to_hospital_m`, `distance_to_river_m` | OpenStreetMap contributors via Overpass API (ODbL), downloaded Nov 2026 |
