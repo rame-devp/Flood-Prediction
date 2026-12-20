@@ -7,7 +7,7 @@
       "cells": 423,
       "elevation_m": 1.95,
       "distance_to_river_m": 2545.6,
-      "mean_flood_days": 2.707,
+      "mean_flood_days": 2.823,
       "flooded_share": 0.4894
     },
     "Kattankudy": {
@@ -34,7 +34,7 @@
       "cells": 672,
       "elevation_m": 1.44,
       "distance_to_river_m": 360.6,
-      "mean_flood_days": 11.695,
+      "mean_flood_days": 11.824,
       "flooded_share": 0.7247
     },
     "Trincomalee Town": {
@@ -59,7 +59,7 @@
   "normalisation": {
     "elevation_ref_m": 96.78,
     "distance_ref_m": 4140.0,
-    "flood_days_ref": 31.0
+    "flood_days_ref": 32.0
   },
   "source": "data/real/eastern_sl_real_cells.parquet (Copernicus DEM, OpenStreetMap, Copernicus GFM)"
 }

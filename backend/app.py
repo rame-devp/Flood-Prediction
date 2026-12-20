@@ -447,7 +447,7 @@ def create_app() -> FastAPI:
             "result_images": sorted(p.name for p in real_data.RESULTS.glob("*.png")),
             "pipeline": [
                 {"step": 0, "name": "Study area, GN divisions and 100 m grid", "script": "scripts/real_data/s00_study_area.py", "status": "done"},
-                {"step": 1, "name": "Flood labels from 3,423 Sentinel-1 scenes (Copernicus GFM)", "script": "scripts/real_data/s01_gfm_flood.py", "status": "done"},
+                {"step": 1, "name": "Flood labels from 3,438 Sentinel-1 scenes (Copernicus GFM)", "script": "scripts/real_data/s01_gfm_flood.py", "status": "done"},
                 {"step": 2, "name": "Terrain factors (Copernicus DEM)", "script": "scripts/real_data/s02_terrain.py", "status": "done"},
                 {"step": 3, "name": "Land cover and population", "script": "scripts/real_data/s03_landcover_population.py", "status": "done"},
                 {"step": 4, "name": "Roads, hospitals and rivers (OpenStreetMap)", "script": "scripts/real_data/s04_osm.py", "status": "done"},

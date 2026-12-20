@@ -17,7 +17,8 @@ and Deep Learning Framework*.
 | **Area** | Ampara, Batticaloa and Trincomalee |
 | **Data** | Historical satellite, measured and modelled data. No synthetic data |
 | **Models** | Machine learning (Logistic Regression, Random Forest, LightGBM, XGBoost) and deep learning (ANN, LSTM, Bi-LSTM) |
-| **In progress** | A two-branch hybrid deep model and a data refresh to December 2026 (no results yet) |
+| **Hybrid model** | A two-branch deep network (weather history + land factors), trained on satellite data to 17 December 2026 |
+| **In progress** | Live village prediction on the website |
 | **New to the project?** | Read the [team guide](docs/TEAM_GUIDE.md) (English and Tamil) |
 
 ## Run it (Windows)
@@ -50,7 +51,7 @@ the review and testing of the results, and the presentations.
 | CHIRPS v2.0 monthly rainfall, 6 towns, Jan 2015 – latest month | Satellite + station | `data/chc/eastern_sri_lanka_chirps_monthly_*.csv` |
 | CHIRPS v2.0 daily rainfall, 6 towns (NASA SERVIR ClimateSERV) | Satellite + station | `data/daily/chirps_daily_rainfall.csv` |
 | GloFAS daily river discharge, 6 towns (Open-Meteo Flood API) | **Modelled** from real weather; stands in for gauge water level | `data/daily/glofas_daily_discharge.csv` |
-| Copernicus GFM flood extent, 3,423 Sentinel-1 scenes, 2015–2026 | Satellite-observed (the severity labels) | `data/real/gfm_gn_flood_events.csv` |
+| Copernicus GFM flood extent, 3,438 Sentinel-1 scenes, 2015–2026 | Satellite-observed (the severity labels) | `data/real/gfm_gn_flood_events.csv` |
 | Copernicus DEM, ESA WorldCover, WorldPop, SoilGrids, CHIRPS grids, Sentinel-2, OpenStreetMap | 35 factors per 100 m cell | `data/real/eastern_sl_real_training.csv` |
 
 How the real dataset is built, and its limits: `data/real/DATA_CARD.md`.
@@ -74,7 +75,7 @@ Kalmunai (Ampara), Trincomalee Town and Kinniya (Trincomalee).
 |---|---|
 | Machine learning (LR, Random Forest, LightGBM, XGBoost) and ANN, hold-outs, SHAP | `scripts/train_real_severity.py` → `experiments/real_severity/` |
 | Deep learning: LSTM / Bi-LSTM, temporal and leave-one-town-out hold-outs | `scripts/train_temporal_lstm.py` → `experiments/temporal_lstm/` |
-| Hybrid spatial–temporal model | `scripts/train_real_hybrid.py` (in progress) |
+| Hybrid spatial–temporal model | `scripts/train_real_hybrid.py` → `experiments/real_hybrid/` |
 | Metrics | `core/evaluation.py` |
 | Streamlit dashboard | `app.py` |
 | Website | `backend/`, `frontend/` |
@@ -83,7 +84,9 @@ Kalmunai (Ampara), Trincomalee Town and Kinniya (Trincomalee).
 
 | Component | Main result |
 |---|---|
-| Severity (5 models, 30% of 10 km blocks held out) | Best macro-F1: Random Forest 0.656 (XGBoost 0.652, LightGBM 0.650, LR 0.631, ANN 0.615); Kappa 0.50, AUC 0.85. Leaving out a whole district: macro-F1 0.55–0.64. Main drivers (SHAP): elevation, height above drainage, slope |
+| Severity by place (5 models, 30% of 10 km blocks held out) | Best macro-F1: LightGBM 0.666, Kappa 0.51, AUC 0.85 (Random Forest 0.653, XGBoost 0.639, ANN 0.633, LR 0.625). Leaving out a whole district, LightGBM macro-F1 0.53–0.59. Main drivers (SHAP): elevation, height above drainage, slope |
+| Hybrid on a given day, test 2024+ | Two-branch deep network: macro-F1 0.481 (XGBoost 0.475, stacked hybrid 0.433, weather only 0.380), AUC 0.92. Unseen places: 0.502 |
+| December 2026 flood (3 satellite dates, not used in training) | Two-branch network found 143 of 202 flooded village-dates, with 187 false alarms (macro-F1 0.554, highest of the 8 models) |
 | Bi-LSTM river discharge (modelled), test 2024+ | NSE 0.91 / 0.79 / 0.69 at 1 / 2 / 3 days; persistence 0.90 / 0.73 / 0.58 |
 | Bi-LSTM discharge, leave-one-town-out | Day-1 NSE 0.88–0.92 on the unseen town |
 | Bi-LSTM daily rainfall, test 2024+ | NSE 0.07 at day 1, about the same as climatology (0.08) |

@@ -239,7 +239,9 @@ def main() -> None:
                                 random_state=SEED, verbosity=-1).fit(X_place[tr], y[tr], sample_weight=weight)
     stack_X = np.log(np.clip(np.hstack([place_only.predict_proba(X_place), probs["Bi-LSTM, weather only"]]),
                              1e-6, 1))
-    meta = LogisticRegression(max_iter=2000).fit(stack_X[va], y[va])
+    # weighted like the other models: unweighted, it answered "Low" for every row
+    va_weight = np.sqrt(len(va) / (3 * np.bincount(y[va], minlength=3)))[y[va]]
+    meta = LogisticRegression(max_iter=2000).fit(stack_X[va], y[va], sample_weight=va_weight)
     probs["Hybrid: stacked (LightGBM + Bi-LSTM)"] = meta.predict_proba(stack_X)
 
     print("training two-branch hybrid", flush=True)
@@ -250,6 +252,17 @@ def main() -> None:
     test_unseen = te[unseen[te]]
     results = {name: {"test_2024_on": score(y[te], p[te]), "unseen_places_2024_on": score(y[test_unseen], p[test_unseen])}
                for name, p in probs.items()}
+
+    # the flood under way while this was written; none of these dates was used in training
+    dec = np.flatnonzero((rows["date"] >= "2026-12-01").to_numpy())
+    wet = y[dec] > 0
+    december = {"dates": sorted({str(d.date()) for d in rows["date"].iloc[dec]}), "gn_date_rows": len(dec),
+                "rows_seen_flooded": int(wet.sum()), "models": {}}
+    for name, p in probs.items():
+        said = p[dec].argmax(1) > 0
+        december["models"][name] = {"flooded_found": int((said & wet).sum()), "flooded_missed": int((~said & wet).sum()),
+                                    "false_alarms": int((said & ~wet).sum()),
+                                    "f1_macro": round(float(f1_score(y[dec], p[dec].argmax(1), average="macro")), 4)}
 
     # which inputs matter to the two-branch model: shuffle one group at a time on the test rows
     sample = np.random.default_rng(SEED).choice(te, size=min(20000, len(te)), replace=False)
@@ -273,6 +286,7 @@ def main() -> None:
                  "test, unseen places": len(test_unseen)},
         "test_class_counts": {c: int((y[te] == i).sum()) for i, c in enumerate(CLASSES)},
         "results": results,
+        "december_2026": december,
         "two_branch_permutation_importance": {k: round(float(v), 4) for k, v in
                                               sorted(importance.items(), key=lambda kv: -kv[1])},
         "limitations": [

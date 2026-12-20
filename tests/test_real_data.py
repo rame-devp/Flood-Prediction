@@ -127,7 +127,8 @@ def test_flood_events_are_valid(gn_ids):
     assert set(events["gn_id"]) <= gn_ids
     dates = pd.to_datetime(events["date"])
     assert dates.min() >= pd.Timestamp("2015-01-01")
-    assert dates.max() <= pd.Timestamp("2026-11-29")
+    scenes = pd.read_csv(real_data.REAL / "gfm_scene_log.csv")
+    assert dates.max() <= pd.to_datetime(scenes["dt"].str[:10]).max()
     assert (events["flooded_km2"] > 0).all()
     assert not events.duplicated(["date", "gn_id"]).any()
 

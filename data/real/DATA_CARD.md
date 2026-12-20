@@ -15,7 +15,7 @@ Rebuild everything with the scripts in `scripts/real_data/` (s00 → s07).
 
 | Column | Meaning | Source |
 |---|---|---|
-| `flood_days` | Number of distinct dates the place was seen flooded, 2015–2026 | Copernicus Global Flood Monitoring (GFM), ensemble flood extent from every Sentinel-1 radar pass, 20 m. 3,423 scenes on 971 dates, 11 Jan 2015 – 28 Nov 2026. CC BY 4.0 |
+| `flood_days` | Number of distinct dates the place was seen flooded, 2015–2026 | Copernicus Global Flood Monitoring (GFM), ensemble flood extent from every Sentinel-1 radar pass, 20 m. 3,438 scenes on 976 dates, 11 Jan 2015 – 17 Dec 2026. CC BY 4.0 |
 | `gfm_observations` | Number of radar scenes that observed the place (not in GFM's exclusion mask) | same |
 | `ever_flooded` | 1 if `flood_days > 0` | derived |
 | `severity` | **Low** = never seen flooded; **Medium** = flooded on 1…k dates; **High** = flooded on more than k dates (k = median `flood_days` of flooded places, see `dataset_summary.json`) | derived |

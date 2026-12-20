@@ -3,9 +3,9 @@
   "min_observations": 30,
   "medium_high_cutoff_flood_days": 2,
   "class_counts_all_cells": {
-    "Low": 253877,
-    "Medium": 49809,
-    "High": 39968
+    "Low": 252145,
+    "Medium": 49708,
+    "High": 41801
   },
   "training_rows": 60000,
   "training_class_counts": {
