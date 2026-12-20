@@ -9,6 +9,28 @@ and Deep Learning Framework*.
 > observed, satellite or modelled data; no synthetic data is used. Do not use
 > outputs for warnings, evacuation or other emergency decisions (proposal Section 12.7).
 
+## At a glance
+
+| | |
+|---|---|
+| **What it does** | Shows where and how often each village (GN division) flooded, predicts flood severity from land and weather factors, and forecasts river flow 1–3 days ahead |
+| **Area** | Ampara, Batticaloa and Trincomalee |
+| **Data** | Historical satellite, measured and modelled data. No synthetic data |
+| **Models** | Machine learning (Logistic Regression, Random Forest, LightGBM, XGBoost) and deep learning (ANN, LSTM, Bi-LSTM) |
+| **In progress** | A two-branch hybrid deep model and a data refresh to December 2026 (no results yet) |
+| **New to the project?** | Read the [team guide](docs/TEAM_GUIDE.md) (English and Tamil) |
+
+## Quick start (Windows)
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+cd frontend; npm install; npm run build; cd ..
+.\run.bat react
+```
+
+Then open http://127.0.0.1:8000. `.\run.bat` alone starts the Streamlit research dashboard.
+
 ## Who did what
 
 **Team InnovateNexus:** the research question, the proposal, the choice of study
@@ -48,7 +70,7 @@ Kalmunai (Ampara), Trincomalee Town and Kinniya (Trincomalee).
 |---|---|
 | Machine learning (LR, Random Forest, LightGBM, XGBoost) and ANN, hold-outs, SHAP | `scripts/train_real_severity.py` → `experiments/real_severity/` |
 | Deep learning: LSTM / Bi-LSTM, temporal and leave-one-town-out hold-outs | `scripts/train_temporal_lstm.py` → `experiments/temporal_lstm/` |
-| Hybrid spatial–temporal model | `scripts/train_real_hybrid.py` (written, not yet run) |
+| Hybrid spatial–temporal model | `scripts/train_real_hybrid.py` (in progress) |
 | Metrics | `core/evaluation.py` |
 | Streamlit dashboard | `app.py` |
 | Website | `backend/`, `frontend/` |
@@ -64,18 +86,6 @@ Kalmunai (Ampara), Trincomalee Town and Kinniya (Trincomalee).
 | Monthly CHIRPS Random Forest, 2023–2026 test | MAE 77.2 mm vs 77.3 mm for the same-month-last-year baseline |
 
 Full numbers: `experiments/*/metrics.json`.
-
-## Run the dashboards
-
-```powershell
-py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-run.bat              # Streamlit research dashboard (the proposal's dashboard)
-run.bat react        # React + FastAPI site on the real dataset, http://127.0.0.1:8000
-```
-
-On macOS/Linux: `./run.sh` (Streamlit) or `./run.sh react`. The React site
-needs `cd frontend && npm install && npm run build` first.
 
 ## Changes from the proposal
 
