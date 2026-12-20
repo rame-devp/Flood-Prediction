@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import api from "../api";
 
 /**
  * Storm gate hero.
@@ -14,10 +15,10 @@ import { useEffect, useRef, useState } from "react";
  *   off until the visitor turns it on).
  * - Visitors who ask for reduced motion get the still poster frame only.
  *
- * The risk panel (location selector + scenario readout) is unchanged in
- * behaviour: it drives every dashboard section below.
+ * The live panel loads current rainfall and river flow by itself and refreshes
+ * every 15 minutes. Its town selector drives every dashboard section below.
  */
-export default function Hero({ config, location, setLocation, scenario, dashboard }) {
+export default function Hero({ config, location, setLocation }) {
   const sectionRef = useRef(null);
   const stageRef = useRef(null);
   const copyRef = useRef(null);
@@ -28,12 +29,31 @@ export default function Hero({ config, location, setLocation, scenario, dashboar
   const [soundOn, setSoundOn] = useState(false);
   const [reduceMotion, setReduceMotion] = useState(false);
 
-  const risk = dashboard?.risk_index;
-  const water = dashboard?.water_level;
   const locations = config?.locations || [];
-  const barColor = risk
-    ? { Low: "bg-risk-low", Medium: "bg-risk-medium", High: "bg-risk-high", Critical: "bg-risk-critical" }[risk.class]
-    : "bg-teal";
+  const [live, setLive] = useState({});
+  useEffect(() => {
+    if (!location) return undefined;
+    let current = true;
+    const load = () =>
+      api
+        .currentConditions(location)
+        .then((data) => current && setLive({ data }))
+        .catch(() => current && setLive({ error: true }));
+    setLive({});
+    load();
+    const timer = setInterval(load, 15 * 60 * 1000);
+    return () => {
+      current = false;
+      clearInterval(timer);
+    };
+  }, [location]);
+  const now = live.data;
+  const readings = [
+    ["Rain now", now && `${now.current_rainfall_mm.toFixed(1)} mm`],
+    ["Rain, last 7 days", now && `${now.rainfall_7d_mm.toFixed(1)} mm`],
+    ["Rain, last 30 days", now && `${now.rainfall_30d_mm.toFixed(1)} mm`],
+    ["River flow today", now && (now.river_discharge_m3s == null ? "not available" : `${now.river_discharge_m3s.toFixed(1)} m³/s`)],
+  ];
 
   // Respect the visitor's reduced-motion preference, unless they chose to
   // play the storm anyway (remembered in this browser).
@@ -232,12 +252,12 @@ export default function Hero({ config, location, setLocation, scenario, dashboar
           </div>
         </div>
 
-        {/* Risk panel: same controls and data as before, storm glass styling */}
+        {/* Live weather and river readings from Open-Meteo */}
         <div className="glass-card animate-fade-up delay-1000 self-end p-6 text-white sm:p-7">
           <div className="flex items-start justify-between gap-3">
-            <h2 className="eyebrow !text-white/70">Risk panel</h2>
+            <h2 className="eyebrow !text-white/70">Live conditions</h2>
             <span className="rounded-full border border-white/15 bg-white/5 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-white/70">
-              Sample data
+              Open-Meteo
             </span>
           </div>
 
@@ -256,34 +276,18 @@ export default function Hero({ config, location, setLocation, scenario, dashboar
             </select>
           </label>
 
-          <dl className="mt-6 space-y-4 text-sm">
-            <div className="space-y-2">
-              <div className="flex items-center justify-between gap-3">
-                <dt className="text-white/60">Risk level</dt>
-                <dd className="font-semibold">{risk ? `${risk.class} (${risk.score.toFixed(2)})` : "—"}</dd>
+          <dl className="mt-6 space-y-3 text-sm" aria-live="polite">
+            {readings.map(([label, value]) => (
+              <div key={label} className="flex items-center justify-between gap-3 border-t border-white/10 pt-3">
+                <dt className="text-white/60">{label}</dt>
+                <dd className="font-semibold">{value || (live.error ? "unavailable" : "loading…")}</dd>
               </div>
-              <div
-                className="h-1.5 w-full overflow-hidden rounded-full bg-white/10"
-                role="img"
-                aria-label={risk ? `Risk index ${risk.score.toFixed(2)} of 1.00, class ${risk.class}` : "Risk index unavailable"}
-              >
-                <div
-                  className={`h-full rounded-full ${barColor} transition-all duration-700`}
-                  style={{ width: risk ? `${Math.round(risk.score * 100)}%` : "0%" }}
-                />
-              </div>
-            </div>
-            <div className="flex items-center justify-between gap-3 border-t border-white/10 pt-3">
-              <dt className="text-white/60">Water level</dt>
-              <dd className="font-semibold">{water ? `${water.value_m.toFixed(1)} m (${water.marker})` : "—"}</dd>
-            </div>
-            <div className="flex items-center justify-between gap-3 border-t border-white/10 pt-3">
-              <dt className="text-white/60">Scenario</dt>
-              <dd className="font-semibold">{dashboard?.scenario || scenario}</dd>
-            </div>
+            ))}
           </dl>
           <p className="mt-5 border-t border-white/10 pt-3 text-[11px] italic leading-4 text-white/55">
-            {water?.note || config?.risk_index_note}
+            {live.error
+              ? "Could not reach Open-Meteo. Check the internet connection."
+              : `${now ? `Updated ${now.observation_time_local.replace("T", " ")} (Sri Lanka). ` : ""}Weather-model estimates, not gauge readings. Not a flood warning.`}
           </p>
         </div>
       </div>

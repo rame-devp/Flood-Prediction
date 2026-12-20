@@ -20,16 +20,20 @@ and Deep Learning Framework*.
 | **In progress** | A two-branch hybrid deep model and a data refresh to December 2026 (no results yet) |
 | **New to the project?** | Read the [team guide](docs/TEAM_GUIDE.md) (English and Tamil) |
 
-## Quick start (Windows)
+## Run it (Windows)
+
+**Double-click `start.bat`.** The first run installs what is missing (needs Python
+3.12, Node.js and internet), then the browser opens at http://127.0.0.1:8000.
+Keep the black window open; closing it stops the site. Live rainfall and river
+flow load by themselves and need internet.
+
+To run it by hand instead, in PowerShell from the project folder:
 
 ```powershell
-py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-cd frontend; npm install; npm run build; cd ..
-.\run.bat react
+.\.venv\Scripts\python.exe -m uvicorn backend.app:app --host 127.0.0.1 --port 8000
 ```
 
-Then open http://127.0.0.1:8000. `.\run.bat` alone starts the Streamlit research dashboard.
+`.\run.bat` starts the Streamlit research dashboard.
 
 ## Who did what
 
