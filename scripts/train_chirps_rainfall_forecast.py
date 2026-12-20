@@ -28,7 +28,7 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from core import risk_index
-from scripts.train_chirps_exploratory import RASTER_DIR, sample_monthly_raster
+from scripts.chirps_raster import RASTER_DIR, sample_monthly_raster
 
 
 DEFAULT_OUTPUT_DIR = PROJECT_ROOT / "experiments" / "chirps_rainfall_forecast"

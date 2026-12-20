@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from core import evaluation, research_results, severity
+from core import evaluation, severity
 from scripts import train_temporal_lstm as temporal
 
 
@@ -47,22 +47,6 @@ def test_classification_metrics_three_classes():
     assert len(metrics["confusion_matrix"]) == 3
 
 
-# ------------------------------------------------------------ severity labels
-def test_three_class_labels_have_medium_rows():
-    frame, labels, cutoff = severity.load_labelled()
-    counts = labels.value_counts().to_dict()
-    assert counts[0] == 2745  # every non-flood row is Low
-    assert counts.get(1, 0) > 100 and counts.get(2, 0) > 100
-    assert counts[1] + counts[2] == 277
-    flooded = frame.loc[labels > 0, "inundation_area_sqm"]
-    assert flooded.min() > 0 and cutoff == pytest.approx(flooded.median())
-
-
-def test_spatial_features_exclude_leakage():
-    assert len(severity.SPATIAL_FEATURES) == 13
-    assert not set(severity.SPATIAL_FEATURES) & set(severity.LEAKAGE)
-
-
 # ------------------------------------------------------------ temporal sequences
 def test_make_sequences_shapes_and_gap_skip():
     dates = pd.date_range("2020-01-01", periods=40, freq="D")
@@ -85,26 +69,3 @@ def test_scaler_round_trip():
     y = np.array([[0.0, 5.0, 50.0]] * 10)
     scaler = temporal.Scaler().fit(X, y)
     assert np.allclose(scaler.y_inverse(scaler.y(y)), y, atol=1e-4)
-
-
-# ------------------------------------------------------------ dashboard data
-def test_spatial_prediction_handles_missing_inputs():
-    if research_results.spatial_metrics() is None:
-        pytest.skip("spatial models not trained")
-    probs = research_results.spatial_probabilities({"rainfall_7d_mm": 300.0})
-    assert probs.shape == (3,) and probs.sum() == pytest.approx(1.0)
-
-
-def test_hybrid_rejects_incomplete_temporal_inputs():
-    if research_results.hybrid_metrics() is None:
-        pytest.skip("hybrid model not trained")
-    with pytest.raises(ValueError):
-        research_results.hybrid_probabilities(np.array([0.8, 0.1, 0.1]), {"observed_rain_7d_mm": 10.0})
-
-
-def test_town_map_covers_six_towns():
-    if research_results.hybrid_metrics() is None or research_results.temporal_metrics() is None:
-        pytest.skip("models not trained")
-    town_map = research_results.town_severity_map()
-    assert len(town_map) == 6
-    assert set(town_map["severity"]) <= set(severity.CLASS_NAMES)

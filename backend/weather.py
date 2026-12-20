@@ -170,8 +170,7 @@ def fetch_current_conditions(location: str) -> dict[str, Any]:
         "rainfall_7d_mm": rainfall_7d,
         "rainfall_30d_mm": rainfall_30d,
         "monthly_rainfall_note": (
-            "Rolling 30-day total used as a proxy for the synthetic model's "
-            "calendar-month rainfall feature."
+            "Rolling 30-day total, used as a proxy for a calendar month."
         ),
         "current_scenario": current_scenario,
         "river_discharge_m3s": discharge,

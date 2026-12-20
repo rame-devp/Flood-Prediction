@@ -6,8 +6,8 @@
 **Unit:** one row = one 100 m × 100 m place (grid in WGS 84 / UTM zone 44N, EPSG:32644).
 
 **Synthetic rows:** none. Every value below is measured, observed by satellite, or
-computed from those measurements. The old Kaggle file (`eastern_sl_flood_data.csv`,
-all rows `is_synthetic = True`) is not used.
+computed from those measurements. The old synthetic Kaggle files have been removed
+from the project.
 
 Rebuild everything with the scripts in `scripts/real_data/` (s00 → s07).
 

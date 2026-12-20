@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from scripts.train_chirps_exploratory import pixel_indices
+from scripts.chirps_raster import pixel_indices
 
 
 def test_pixel_indices_map_north_west_origin_and_half_degree_coordinate():
