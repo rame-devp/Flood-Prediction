@@ -1,6 +1,6 @@
 # Viva notes: how to explain FloodGuard
 
-For the whole team, in plain English. Every number here is also on the website's
+For the whole team, in plain English. The test scores are also on the website's
 **How it works** page. Simple words in Tamil and English: [team guide](TEAM_GUIDE.md).
 
 ## Say this first (40 seconds)
