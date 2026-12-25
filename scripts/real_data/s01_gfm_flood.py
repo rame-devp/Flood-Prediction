@@ -186,6 +186,8 @@ def main() -> None:
                 description="Distinct dates the cell was flooded (GFM)")
     write_layer("gfm_permanent_water", permanent.astype("uint8"), grid, nodata=255, dtype="uint8",
                 description="GFM reference water mask (permanent/seasonal water bodies)")
+    # small enough for GitHub; lets scripts/satellite_update.py add new passes without the full layers
+    np.savez_compressed(REAL / "gn_land_cells.npz", gn=np.where(inside & ~permanent, gn, 0).astype("uint16"))
 
     import pandas as pd
     pd.DataFrame(scene_log).sort_values("dt").to_csv(REAL / "gfm_scene_log.csv", index=False)

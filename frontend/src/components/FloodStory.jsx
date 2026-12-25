@@ -167,8 +167,7 @@ export default function FloodStory() {
 
   return (
     <section id="story" className="relative mx-auto max-w-[1280px] px-5 pb-10 pt-24 sm:px-8 sm:pt-32">
-      <p className="eyebrow">Chapter one · From the clouds to the river</p>
-      <h2 className="font-display mt-4 max-w-4xl text-[2.6rem] leading-[1.02] text-navy sm:text-[4rem]">
+      <h2 className="font-display max-w-4xl text-[2.6rem] leading-[1.02] text-navy sm:text-[4rem]">
         Batticaloa, January 2024. Three days of rain, one river rising.
       </h2>
       <p className="mt-6 max-w-2xl text-base leading-7 text-ink/80">
@@ -210,15 +209,14 @@ export default function FloodStory() {
         {story ? <Chart days={story.days} /> : <div className="h-[320px] animate-pulse rounded-2xl bg-white/5" />}
         <p className="mt-4 text-xs leading-5 text-muted">
           Batticaloa Town, 1 January – 29 February 2024. River flow is modelled
-          from real weather (no gauge records were available). Research
-          prototype, not a flood warning.
+          from real weather (no gauge records were available).
         </p>
       </div>
 
       {/* What the models learned */}
       <div className="mt-8 grid gap-6 lg:grid-cols-3">
         <article className="card p-7">
-          <p className="eyebrow">River forecast skill</p>
+          <h3 className="text-lg font-bold text-navy">River forecast skill</h3>
           <p className="mt-4 text-sm leading-6 text-ink/85">
             Nash–Sutcliffe efficiency on 2024–2026 test data (1 is perfect).
           </p>
@@ -243,7 +241,7 @@ export default function FloodStory() {
         </article>
 
         <article className="card p-7">
-          <p className="eyebrow">Severity models</p>
+          <h3 className="text-lg font-bold text-navy">Severity models</h3>
           <p className="mt-4 text-sm leading-6 text-ink/85">Macro-F1 on Low / Medium / High, learned from real satellite-observed floods (Copernicus GFM 2015–2026), tested on areas the model never saw.</p>
           <ul className="mt-5 space-y-2.5">
             {(summary?.severity_models || []).map((m) => (
@@ -260,12 +258,12 @@ export default function FloodStory() {
         </article>
 
         <article className="card p-7">
-          <p className="eyebrow">What it can't do yet</p>
+          <h3 className="text-lg font-bold text-navy">What it can't do yet</h3>
           <p className="mt-4 text-sm leading-6 text-ink/85">
             Rain from rain history alone is hard: day-ahead NSE{" "}
             <b className="text-white">{rainNse[0]?.toFixed(2) ?? "—"}</b>, close to the seasonal
             average ({climNse[0]?.toFixed(2) ?? "—"}). Severity means how often a place
-            floods, not how deep: satellites pass every 6–12 days, so short floods can be missed.
+            floods, not how deep: satellites pass every 5–12 days, so short floods can be missed.
           </p>
           <p className="mt-4 text-sm leading-6 text-ink/85">
             Next: damage records from the Disaster Management Centre and

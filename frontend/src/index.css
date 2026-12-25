@@ -39,10 +39,6 @@
   --color-alert-urgent: #ef7b82;
   --color-alert-advisory: #c9a7e8;
   --color-alert-info: #8fb4d9;
-  --color-risk-low: #7fd1b0;
-  --color-risk-medium: #e8c66a;
-  --color-risk-high: #f0975a;
-  --color-risk-critical: #ef6b73;
   --color-good: #7fd1b0;
   --color-alert-urgent-ink: #f3a3a8;
   --color-warn: #ecd08a;
@@ -176,9 +172,6 @@
   color: var(--color-lilac);
   font-weight: 600;
 }
-
-.sparkline-up { stroke: var(--color-alert-urgent); }
-.sparkline-flat { stroke: var(--color-lilac); }
 
 .sr-only {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;

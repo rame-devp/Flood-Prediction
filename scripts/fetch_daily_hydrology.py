@@ -37,7 +37,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from core import risk_index
+from core.data import TOWNS
 
 OUTPUT_DIR = PROJECT_ROOT / "data" / "daily"
 RAIN_CSV = OUTPUT_DIR / "chirps_daily_rainfall.csv"
@@ -64,11 +64,7 @@ def _get_json(url: str, timeout: int = 120, attempts: int = 8):
 
 
 def towns() -> list[dict]:
-    config = risk_index.load_config()["towns"]
-    return [
-        {"site": name, "latitude": float(c["latitude"]), "longitude": float(c["longitude"])}
-        for name, c in config.items()
-    ]
+    return [{"site": name, "latitude": c["latitude"], "longitude": c["longitude"]} for name, c in TOWNS.items()]
 
 
 def climateserv_chirps_daily(lat: float, lon: float, start: date, end: date) -> pd.DataFrame:

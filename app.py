@@ -13,7 +13,7 @@ from core import research_results as rr
 
 st.set_page_config(page_title="FloodGuard research dashboard", layout="wide")
 st.title("FloodGuard: Eastern Sri Lanka flood research")
-st.warning("Research prototype on real historical data. Not an early-warning system.")
+st.warning("Student research prototype on real data. Not an official warning. The live 3-day village forecast is on the website (start.bat).")
 
 places_tab, models_tab, forecast_tab, limits_tab = st.tabs(["Places", "Models", "Forecast", "Limitations"])
 

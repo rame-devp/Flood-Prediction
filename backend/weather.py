@@ -24,21 +24,19 @@ class WeatherError(Exception):
 
 
 def _town_coords(location: str) -> tuple[float, float, str]:
-    from core import risk_index as risk
+    from core.data import TOWNS
 
-    config = risk.load_config()
-    towns = config.get("towns", {})
-    if location not in towns:
+    if location not in TOWNS:
         raise WeatherError(
             400,
-            f"Unknown location {location!r}. Valid: {', '.join(towns)}",
+            f"Unknown location {location!r}. Valid: {', '.join(TOWNS)}",
         )
-    cfg = towns[location]
+    cfg = TOWNS[location]
     return float(cfg["latitude"]), float(cfg["longitude"]), str(cfg["district"])
 
 
 def _classify_scenario(rainfall_7d: float) -> str:
-    """Map an observed 7-day rainfall total to the scenario of the same real CHIRPS percentile."""
+    """How unusual a 7-day rainfall total is, against every real CHIRPS week since 2015."""
     from core import data as data_layer
 
     refs = data_layer.scenario_rainfall_percentiles()
@@ -177,9 +175,8 @@ def fetch_current_conditions(location: str) -> dict[str, Any]:
         "source": "Open-Meteo (weather + GloFAS flood forecast)",
         "note": (
             "Rainfall is a weather-model estimate, not a rain-gauge reading. "
-            "The 7-day total is classified against the scenario "
-            "rainfall thresholds (p50/p75/p90/p99) for context only. "
+            "The 7-day total is compared with every week since 2015 "
+            "(p75/p90/p99 of real CHIRPS rainfall) for context only. "
             "Forecast, not an official flood warning. Not an emergency feed."
         ),
-        "placeholder": False,
     }

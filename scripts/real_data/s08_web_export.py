@@ -5,23 +5,17 @@ Run after s07_assemble.py and scripts/train_real_severity.py.
   gn_profiles.csv   one row per GN division: observed flooding (GFM 2015-2026), the map model's
                     predicted class shares, and the median of each real factor over the division
   gn_map.geojson    GN division outlines in WGS 84 (simplified to ~20 m) with the map values
-  towns.json        real baselines for the six dashboard towns (cells within 2 km of the town),
-                    used by the dashboard risk index instead of the old synthetic district means
 """
 from __future__ import annotations
-
-import json
 
 import geopandas as gpd
 import numpy as np
 import pandas as pd
-import yaml
 
-from common import CRS, REAL, ROOT, load_grid
+from common import CRS, REAL, ROOT
 
 WEB = REAL / "web"
 PREDICTIONS = ROOT / "experiments" / "real_severity" / "cell_predictions.parquet"
-TOWN_RADIUS_M = 2000
 FACTORS = [
     "elevation_m", "slope_deg", "hand_m", "twi", "distance_to_drainage_m", "distance_to_river_m",
     "rain_mean_annual_mm", "rain_nem_mean_mm", "rain_p95_month_mm",
@@ -77,37 +71,6 @@ def gn_map(prof: pd.DataFrame) -> gpd.GeoDataFrame:
     return gn.merge(prof[keep], on="gn_id", how="left").to_crs(4326)
 
 
-def towns(cells: pd.DataFrame, gn: gpd.GeoDataFrame) -> dict:
-    cfg = yaml.safe_load((ROOT / "risk_config.yaml").read_text(encoding="utf-8"))["towns"]
-    grid = load_grid()
-    xs, ys = grid["transform"] * (cells["cell_col"].to_numpy() + 0.5, cells["cell_row"].to_numpy() + 0.5)
-    pts = gpd.GeoDataFrame({"town": list(cfg)}, geometry=gpd.points_from_xy(
-        [c["longitude"] for c in cfg.values()], [c["latitude"] for c in cfg.values()]), crs=4326)
-    hits = gpd.sjoin(pts.to_crs(CRS), gn[["gn_id", "adm4_name", "geometry"]], how="inner", predicate="within")
-    hits = hits.drop_duplicates("town").set_index("town")
-    out = {}
-    for town, pt in zip(pts["town"], pts.to_crs(CRS).geometry):
-        near = cells[np.hypot(xs - pt.x, ys - pt.y) <= TOWN_RADIUS_M]
-        assert len(near) > 0, f"no dataset cells within {TOWN_RADIUS_M} m of {town}"
-        out[town] = {
-            "gn_id": int(hits.at[town, "gn_id"]) if town in hits.index else None,
-            "gn_name": str(hits.at[town, "adm4_name"]) if town in hits.index else None,
-            "cells": int(len(near)),
-            "elevation_m": round(float(near["elevation_m"].median()), 2),
-            "distance_to_river_m": round(float(near["distance_to_river_m"].median()), 1),
-            "mean_flood_days": round(float(near["flood_days"].mean()), 3),
-            "flooded_share": round(float(near["ever_flooded"].mean()), 4),
-        }
-    # references put each factor on 0..1: 99th percentile over every cell, so one outlier cannot dominate
-    refs = {
-        "elevation_ref_m": round(float(cells["elevation_m"].quantile(0.99)), 2),
-        "distance_ref_m": round(float(cells["distance_to_river_m"].quantile(0.99)), 1),
-        "flood_days_ref": round(float(cells["flood_days"].quantile(0.99)), 3),
-    }
-    return {"radius_m": TOWN_RADIUS_M, "towns": out, "normalisation": refs,
-            "source": "data/real/eastern_sl_real_cells.parquet (Copernicus DEM, OpenStreetMap, Copernicus GFM)"}
-
-
 def main():
     WEB.mkdir(parents=True, exist_ok=True)
     cells = load_cells()
@@ -115,8 +78,6 @@ def main():
     prof.to_csv(WEB / "gn_profiles.csv", index=False)
     gmap = gn_map(prof)
     gmap.to_file(WEB / "gn_map.geojson", driver="GeoJSON", COORDINATE_PRECISION=5)
-    t = towns(cells, read_gn())
-    (WEB / "towns.json").write_text(json.dumps(t, indent=2))
 
     # self-checks: every mapped division has a profile, shares add up, ids are unique
     assert prof["gn_id"].is_unique and set(prof["gn_id"]) <= set(gmap["gn_id"])
@@ -124,10 +85,8 @@ def main():
     for kind in ("observed", "predicted"):
         total = prof[[f"{kind}_low", f"{kind}_medium", f"{kind}_high"]].sum(axis=1)
         assert np.allclose(total, 1, atol=1e-3), f"{kind} shares do not sum to 1"
-    assert len(t["towns"]) == 6
     print(f"gn_profiles: {len(prof)} divisions with data of {len(gmap)} mapped; "
           f"gn_map.geojson {(WEB / 'gn_map.geojson').stat().st_size / 1e6:.1f} MB")
-    print(json.dumps(t, indent=2))
 
 
 if __name__ == "__main__":

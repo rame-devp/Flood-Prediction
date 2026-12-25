@@ -212,7 +212,7 @@ def main():
         "test_results": results, "best_model_by_macro_f1": best, "map_model": tree_best,
         "leave_one_district_out": lodo, "shap_lightgbm": shap_ranking,
         "limitations": [
-            "Labels are satellite-observed flooding: Sentinel-1 passes every 6-12 days, so short floods between passes are missed.",
+            "Labels are satellite-observed flooding: Sentinel-1 passes every 5-12 days, so short floods between passes are missed.",
             "GFM cannot map water under dense forest, in dense built-up areas or in radar shadow (exclusion mask); such cells are not labelled flooded.",
             "Copernicus DEM is a surface model (trees/buildings included).",
             "Severity is flood frequency (how often a place floods), not water depth or damage.",

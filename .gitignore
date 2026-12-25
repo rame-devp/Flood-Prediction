@@ -36,3 +36,6 @@ data/real/eastern_sl_real_cells.parquet
 data/real/grid.json.bak
 experiments/real_severity/models.joblib
 experiments/real_severity/cell_predictions.parquet
+
+# Written by the running site (new satellite passes, saved forecasts)
+data/live/

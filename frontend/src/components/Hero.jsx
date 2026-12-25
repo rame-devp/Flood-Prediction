@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import api from "../api";
+import { daysAhead, worstDay } from "../forecast.js";
 
 /**
  * Storm gate hero.
@@ -15,10 +16,10 @@ import api from "../api";
  *   off until the visitor turns it on).
  * - Visitors who ask for reduced motion get the still poster frame only.
  *
- * The live panel loads current rainfall and river flow by itself and refreshes
- * every 15 minutes. Its town selector drives every dashboard section below.
+ * The first screen already says what the AI expects. The live panel loads current rainfall
+ * and river flow by itself and refreshes every 15 minutes.
  */
-export default function Hero({ config, location, setLocation }) {
+export default function Hero({ config, live: forecast }) {
   const sectionRef = useRef(null);
   const stageRef = useRef(null);
   const copyRef = useRef(null);
@@ -30,6 +31,9 @@ export default function Hero({ config, location, setLocation }) {
   const [reduceMotion, setReduceMotion] = useState(false);
 
   const locations = config?.locations || [];
+  const [chosenTown, setLocation] = useState(null);
+  const location = chosenTown || config?.default_location || "";
+  const worst = worstDay(daysAhead(forecast.data));
   const [live, setLive] = useState({});
   useEffect(() => {
     if (!location) return undefined;
@@ -50,7 +54,7 @@ export default function Hero({ config, location, setLocation }) {
   const now = live.data;
   const readings = [
     ["Rain now", now && `${now.current_rainfall_mm.toFixed(1)} mm`],
-    ["Rain, last 7 days", now && `${now.rainfall_7d_mm.toFixed(1)} mm`],
+    ["Rain, last 7 days", now && `${now.rainfall_7d_mm.toFixed(1)} mm (${now.current_scenario.toLowerCase()} for a week here)`],
     ["Rain, last 30 days", now && `${now.rainfall_30d_mm.toFixed(1)} mm`],
     ["River flow today", now && (now.river_discharge_m3s == null ? "not available" : `${now.river_discharge_m3s.toFixed(1)} m³/s`)],
   ];
@@ -226,9 +230,6 @@ export default function Hero({ config, location, setLocation }) {
       >
         {/* Title block */}
         <div className="max-w-3xl">
-          <p className="eyebrow animate-fade-in delay-300">
-            Eastern Sri Lanka · Flood hazard research
-          </p>
           <h1
             ref={titleRef}
             className="storm-title font-display animate-fade-up delay-500 mt-5 text-[3.4rem] leading-[0.95] text-white sm:text-[5.2rem] lg:text-[6.6rem]"
@@ -238,13 +239,20 @@ export default function Hero({ config, location, setLocation }) {
             <em className="text-lilac-bright">water</em> rises.
           </h1>
           <p className="animate-fade-up delay-700 mt-6 max-w-xl text-base leading-7 text-white/80 sm:text-lg">
-            FloodGuard reads real rainfall and river flow across Ampara,
-            Batticaloa and Trincomalee, forecasts the next three days, and
-            explains which conditions push a town toward flooding.
+            FloodGuard is an AI flood early-warning prototype for Ampara, Batticaloa and
+            Trincomalee. It reads the rain forecast, river flow and the newest satellite
+            picture, then says which villages may flood today and in the next three days.
           </p>
+          {worst && (
+            <p className="mt-6 text-lg font-semibold text-white sm:text-xl">
+              {worst.warned
+                ? `${worst.name}: ${worst.warned} villages may flood, ${worst.high} of them at High level.`
+                : "No village is expected to flood in the next 3 days."}
+            </p>
+          )}
           <div className="animate-fade-up delay-1000 mt-9 flex flex-wrap gap-3">
-            <a href="#story" className="pill-button px-6 py-3 text-sm sm:text-base">
-              See the January 2024 floods
+            <a href="#forecast" className="pill-button px-6 py-3 text-sm sm:text-base">
+              See the 3-day forecast
             </a>
             <a href="#predict" className="ghost-button px-6 py-3 text-sm sm:text-base">
               Check a place
@@ -287,25 +295,10 @@ export default function Hero({ config, location, setLocation }) {
           <p className="mt-5 border-t border-white/10 pt-3 text-[11px] italic leading-4 text-white/55">
             {live.error
               ? "Could not reach Open-Meteo. Check the internet connection."
-              : `${now ? `Updated ${now.observation_time_local.replace("T", " ")} (Sri Lanka). ` : ""}Weather-model estimates, not gauge readings. Not a flood warning.`}
+              : `${now ? `Updated ${now.observation_time_local.replace("T", " ")} (Sri Lanka). ` : ""}Weather-model estimates, not gauge readings.`}
           </p>
         </div>
       </div>
-
-      {/* Reduced motion is on: offer the storm instead of forcing it */}
-      {reduceMotion && (
-        <button
-          type="button"
-          onClick={playStorm}
-          className="absolute left-1/2 top-[38%] z-10 inline-flex -translate-x-1/2 items-center gap-2 rounded-full border border-white/25 bg-black/35 px-5 py-2.5 text-sm font-semibold text-white backdrop-blur transition hover:bg-white/10"
-        >
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path d="M7 4.5v15l13-7.5z" />
-          </svg>
-          Play storm
-          <span className="font-normal text-white/60">· reduced motion is on</span>
-        </button>
-      )}
 
       {/* Bottom bar: sound, scroll cue, footage credit */}
       <div className="absolute inset-x-0 bottom-0 z-10 mx-auto flex max-w-[1280px] items-end justify-between px-5 pb-6 text-[11px] text-white/60 sm:px-8">
@@ -313,7 +306,7 @@ export default function Hero({ config, location, setLocation }) {
           type="button"
           onClick={toggleSound}
           aria-pressed={soundOn}
-          className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-black/20 px-3.5 py-1.5 font-medium tracking-wide text-white/80 backdrop-blur transition hover:bg-white/10"
+          className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-black/20 px-3.5 py-1.5 whitespace-nowrap font-medium tracking-wide text-white/80 backdrop-blur transition hover:bg-white/10"
         >
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
             <path d="M11 5 6 9H2v6h4l5 4V5z" />
@@ -321,11 +314,24 @@ export default function Hero({ config, location, setLocation }) {
           </svg>
           {soundOn ? "Sound on" : "Sound off"}
         </button>
-        <a href="#story" className="scroll-cue hidden flex-col items-center gap-2 uppercase tracking-[0.3em] sm:flex" aria-label="Scroll to the flood story">
+        {/* Reduced motion is on: offer the storm instead of forcing it */}
+        {reduceMotion && (
+          <button
+            type="button"
+            onClick={playStorm}
+            className="ml-2 mr-auto inline-flex items-center gap-2 rounded-full border border-white/20 bg-black/20 px-3.5 py-1.5 whitespace-nowrap font-medium tracking-wide text-white/80 backdrop-blur transition hover:bg-white/10"
+          >
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M7 4.5v15l13-7.5z" />
+            </svg>
+            Play storm
+          </button>
+        )}
+        <a href="#forecast" className="scroll-cue hidden flex-col items-center gap-2 uppercase tracking-[0.3em] sm:flex" aria-label="Scroll to the forecast">
           Descend
           <span aria-hidden="true" />
         </a>
-        <p className="max-w-[12rem] text-right leading-4">Illustrative storm footage · research prototype, not a warning</p>
+        <p className="max-w-[12rem] text-right leading-4">The storm video is an illustration</p>
       </div>
     </section>
   );

@@ -7,7 +7,6 @@ scripts/train_real_severity.py. No synthetic rows are used.
   data/real/gfm_gn_flood_events.csv     flooded km2 per GN division per satellite date
   data/real/web/gn_profiles.csv         one row per GN division (observed, predicted, factors)
   data/real/web/gn_map.geojson          GN outlines in WGS 84 for the hazard map
-  data/real/web/towns.json              real baselines for the six dashboard towns
   experiments/real_severity/metrics.json, model_comparison.csv, shap_importance.png
 """
 from __future__ import annotations
@@ -32,14 +31,16 @@ SOURCE_NOTE = (
     "Factors: Copernicus DEM, CHIRPS, ESA WorldCover, Sentinel-2, SoilGrids, WorldPop, OpenStreetMap."
 )
 LIMITATIONS = [
-    "Flood labels are satellite-observed flooding: Sentinel-1 passes every 6-12 days, so a flood that drains between passes is missed. Flood days are a lower bound.",
+    "Flood labels are satellite-observed flooding: Sentinel-1 passes every 5-12 days, so a flood that drains between passes is missed. Flood days are a lower bound.",
     "Copernicus GFM excludes places where radar cannot reliably see flooding (dense vegetation, urban areas, sand, radar shadow, terrain distortion). That is most of the forested and hilly land, so the dataset covers the lowlands where floods can be observed, and towns may look drier than they are.",
     "Severity means flood frequency (how often a place was seen flooded), not water depth or damage. No open depth or damage records exist for the region.",
     "The Copernicus DEM is a surface model (it includes trees and buildings), which raises heights slightly in forest and towns.",
     "OpenStreetMap may miss rural roads and clinics.",
-    "The dashboard risk index and its rainfall scenarios are a team heuristic; water level is a scenario input with no measured source.",
-    "Shelters are placeholders until the Disaster Management Centre list is obtained.",
-    "Not an early-warning tool and not for real emergency decisions.",
+    "The live forecast says how much of a village's land is likely to be under water, not how deep the water is.",
+    "The live forecast leans to caution: more than half of its warnings turn out to be false alarms.",
+    "Villages in dense towns or forest get no AI forecast, because the radar cannot see flooding there.",
+    "Rain and river flow are weather-model estimates for the nearest of six towns, not gauge readings.",
+    "This is an early-warning prototype by students, not an official warning. Follow the Disaster Management Centre (117).",
 ]
 
 
@@ -75,11 +76,6 @@ def dataset_summary() -> dict:
 @lru_cache(maxsize=1)
 def metrics() -> dict:
     return _json(RESULTS / "metrics.json")
-
-
-@lru_cache(maxsize=1)
-def town_baselines() -> dict:
-    return _json(WEB / "towns.json")
 
 
 @lru_cache(maxsize=1)

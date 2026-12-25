@@ -92,8 +92,7 @@ def download(url: str, dest: Path, timeout: int = 300, retries: int = 4) -> Path
     last = None
     for attempt in range(retries):
         try:
-            with requests.get(url, stream=True, timeout=timeout,
-                              headers={"User-Agent": "FloodGuard-research/1.0"}) as r:
+            with requests.get(url, stream=True, timeout=timeout) as r:
                 r.raise_for_status()
                 tmp = dest.with_suffix(dest.suffix + ".part")
                 with open(tmp, "wb") as fh:

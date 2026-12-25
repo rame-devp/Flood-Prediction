@@ -27,7 +27,9 @@ seaborn>=0.13,<1
 fastapi==0.162.0
 uvicorn==0.32.1
 pydantic==2.13.4
-PyYAML==6.0.3
+
+# Live satellite pictures (scripts/satellite_update.py)
+rasterio==1.5.2
 
 # Tests
 pytest==8.3.3

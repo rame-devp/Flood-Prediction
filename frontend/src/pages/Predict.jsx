@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import api from "../api.js";
+import { LEVELS, fullDate } from "../forecast.js";
 
 const FACTORS = [
   ["elevation_m", "Elevation", "m"],
@@ -20,9 +21,9 @@ const num = (v, digits = 1) =>
 
 function ShareBar({ label, low, medium, high }) {
   const parts = [
-    ["Low", low, "bg-risk-low"],
-    ["Medium", medium, "bg-risk-medium"],
-    ["High", high, "bg-risk-high"],
+    ["Low", low],
+    ["Medium", medium],
+    ["High", high],
   ];
   return (
     <div>
@@ -32,8 +33,8 @@ function ShareBar({ label, low, medium, high }) {
         role="img"
         aria-label={`${label}: ${parts.map(([n, v]) => `${n} ${pct(v)}`).join(", ")}`}
       >
-        {parts.map(([name, value, tone]) => (
-          <span key={name} className={`h-full ${tone}`} style={{ width: `${(value || 0) * 100}%` }} />
+        {parts.map(([name, value]) => (
+          <span key={name} className="h-full" style={{ width: `${(value || 0) * 100}%`, background: LEVELS[name].color }} />
         ))}
       </div>
       <p className="mt-1 text-[11px] text-muted">
@@ -43,8 +44,8 @@ function ShareBar({ label, low, medium, high }) {
   );
 }
 
-/** Check a place: real flood history and the real-data model for any GN division. */
-export default function Predict({ config }) {
+/** Check a place: real flood history and the severity model for any GN division. `chosen` opens one from the forecast. */
+export default function PlaceRecord({ config, chosen }) {
   const [places, setPlaces] = useState([]);
   const [query, setQuery] = useState("");
   const [place, setPlace] = useState(null);
@@ -90,6 +91,10 @@ export default function Predict({ config }) {
     }
   }
 
+  useEffect(() => {
+    if (chosen) choose(chosen.gnId);
+  }, [chosen]);
+
   async function loadChirpsForecast() {
     if (!location) return;
     setForecastBusy(true);
@@ -104,33 +109,23 @@ export default function Predict({ config }) {
   }
 
   return (
-    <>
-      <section id="predict" className="mx-auto max-w-[1200px] px-4 py-10 sm:px-6">
-        <p className="text-sm text-muted">
-          <Link to="/" className="text-navy underline hover:text-teal">
-            Home
-          </Link>{" "}
-          / Check a place
-        </p>
-
-        <h2 className="mt-3 text-3xl font-bold text-navy">Check a place</h2>
-        <p className="mt-2 max-w-3xl text-sm leading-6 text-ink">
-          Search any of the Grama Niladhari (GN) divisions in Ampara, Batticaloa
-          and Trincomalee. You see how often satellites actually saw it flooded
-          (Copernicus GFM, Sentinel-1, 2015–2026), what the model trained on that
-          real record predicts, and the real factors behind it.
+      <section id="predict" className="mx-auto max-w-[1280px] px-5 pt-24 sm:px-8">
+        <h2 className="font-display text-[2.4rem] leading-[1.05] text-navy sm:text-[3.4rem]">Check a place</h2>
+        <p className="mt-4 max-w-[68ch] text-base leading-7 text-ink">
+          Look up any village (Grama Niladhari division) in Ampara, Batticaloa or Trincomalee. You see how often
+          satellites saw it flooded since 2015, how flood-prone the severity model says its land is, and the land factors
+          behind that.
         </p>
 
         <div
           role="note"
-          className="mt-5 max-w-3xl rounded-xl border border-alert-urgent/40 bg-danger-soft px-4 py-3 text-sm text-danger"
+          className="mt-5 max-w-[68ch] rounded-xl border border-map-border bg-white/5 px-4 py-3 text-sm leading-6 text-ink"
         >
-          <strong>Read this first:</strong> severity here means how often a place
-          floods, not how deep. Satellites pass every 6–12 days, so short floods
-          can be missed. Research prototype; not an early-warning tool.
+          Severity here means how often a place floods, not how deep. Satellites pass every 5 to 12 days, so short floods can
+          be missed. For the coming days, use the 3-day forecast above.
         </div>
 
-        <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_1.4fr]">
+        <div className="mt-6 grid items-start gap-6 lg:grid-cols-[1fr_1.4fr]">
           {/* ---------------- Search ---------------- */}
           <div className="card p-6">
             <label className="block text-sm font-medium text-ink" htmlFor="place-search">
@@ -141,7 +136,7 @@ export default function Predict({ config }) {
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder={places.length ? `Search ${places.length.toLocaleString()} GN divisions…` : "Loading places…"}
+              placeholder={places.length ? `Search ${places.length.toLocaleString()} villages` : "Loading villages…"}
               className="mt-2 w-full field rounded-xl px-3 py-2.5 text-sm focus:border-teal"
               autoComplete="off"
             />
@@ -160,7 +155,7 @@ export default function Predict({ config }) {
                   </li>
                 ))}
                 {matches.length === 0 && (
-                  <li className="px-3 py-2 text-xs text-muted">No GN division matches "{query}".</li>
+                  <li className="px-3 py-2 text-xs text-muted">No village matches "{query}".</li>
                 )}
               </ul>
             )}
@@ -263,14 +258,14 @@ export default function Predict({ config }) {
                   />
                 </div>
 
-                <h4 className="mt-6 text-sm font-semibold uppercase tracking-wide text-navy">
-                  Largest observed floods
+                <h4 className="mt-6 text-base font-bold text-navy">
+                  Largest floods seen
                 </h4>
                 {place.flood_dates.length ? (
                   <ul className="mt-2 grid gap-1 text-xs text-ink sm:grid-cols-2">
                     {place.flood_dates.map((d) => (
-                      <li key={d.date} className="flex justify-between rounded bg-panel px-3 py-1.5">
-                        <span>{d.date}</span>
+                      <li key={d.date} className="flex justify-between gap-3 rounded bg-panel px-3 py-1.5">
+                        <span>{fullDate(d.date)}</span>
                         <span className="font-semibold text-navy">{d.flooded_km2} km² flooded</span>
                       </li>
                     ))}
@@ -284,10 +279,10 @@ export default function Predict({ config }) {
                   </p>
                 )}
 
-                <h4 className="mt-6 text-sm font-semibold uppercase tracking-wide text-navy">
-                  Real factors (median over the division)
+                <h4 className="mt-6 text-base font-bold text-navy">
+                  Land factors (median over the village)
                 </h4>
-                <dl className="mt-2 grid gap-2 text-xs sm:grid-cols-2">
+                <dl className="mt-2 grid gap-x-6 gap-y-2 text-xs sm:grid-cols-2">
                   {FACTORS.map(([key, label, unit]) => (
                     <div key={key} className="flex justify-between border-b border-panel py-1">
                       <dt className="text-muted">{label}</dt>
@@ -309,11 +304,10 @@ export default function Predict({ config }) {
               to="/methodology"
               className="mt-6 inline-block text-xs font-semibold text-navy underline hover:text-teal"
             >
-              How the data and model were built →
+              How the data and models were built
             </Link>
           </div>
         </div>
       </section>
-    </>
   );
 }

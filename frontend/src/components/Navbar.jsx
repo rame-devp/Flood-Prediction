@@ -1,13 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 
 const LINKS = [
-  { label: "Home", href: "#home" },
-  { label: "Flood story", href: "#story" },
-  { label: "Hazard Map", href: "#hazard-map" },
-  { label: "Alerts", href: "#alerts" },
-  { label: "Shelters", href: "#shelters" },
-  { label: "Safety Guide", href: "#safety" },
+  { label: "3-day forecast", to: "/#forecast" },
+  { label: "2024 floods", to: "/#story" },
+  { label: "Safety guide", to: "/#safety" },
+  { label: "How it works", to: "/methodology" },
 ];
 
 /** Droplet logo + wordmark. */
@@ -45,17 +43,15 @@ export function Logo({ dark = false }) {
 }
 
 /**
- * Glass navbar with anchor links and the teal "Check a place" pill
- * (the mockup's Login button - this system has no accounts).
+ * Glass navbar. Links go through the router, so sections also open from the methodology page.
  */
 export default function Navbar() {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const location = useLocation();
-  const menuRef = useRef(null);
   const onHome = location.pathname === "/";
 
-  // Close the mobile menu when clicking outside or pressing Escape.
+  // Close the mobile menu with Escape, or after following a link.
   useEffect(() => {
     function onKey(event) {
       if (event.key === "Escape") setOpen(false);
@@ -66,7 +62,7 @@ export default function Navbar() {
 
   useEffect(() => {
     setOpen(false);
-  }, [location.pathname]);
+  }, [location]);
 
   // Transparent over the storm hero, dark glass once the page scrolls.
   useEffect(() => {
@@ -77,40 +73,32 @@ export default function Navbar() {
   }, []);
   const solid = scrolled || !onHome || open;
 
-  function hrefFor(href) {
-    // On sub-pages, anchors need to return to the home page first.
-    return onHome ? href : `/${href}`;
-  }
-
   return (
     <header className="sticky top-0 z-50 px-3 pt-3 sm:px-6">
       <nav
         aria-label="Main navigation"
-        className={`mx-auto flex h-14 max-w-[1280px] items-center justify-between rounded-2xl border px-4 transition-all duration-500 sm:px-6 ${solid ? "glass border-white/10" : "border-transparent bg-transparent"}`}
+        className={`mx-auto flex h-14 max-w-[1280px] items-center justify-between rounded-2xl border px-4 transition-all duration-500 sm:px-6 ${solid ? "glass !bg-navy-deep/95 border-white/10" : "border-transparent bg-transparent"}`}
       >
-        <a href="#home" className="rounded-lg" aria-label="FloodGuard home">
+        <Link to="/" className="rounded-lg" aria-label="FloodGuard home">
           <Logo dark />
-        </a>
+        </Link>
 
         {/* Desktop links */}
         <ul className="hidden items-center gap-6 md:flex">
           {LINKS.map((link) => (
             <li key={link.label}>
-              <a
-                href={hrefFor(link.href)}
+              <Link
+                to={link.to}
                 className="rounded-md px-1 py-1 text-sm font-medium text-white/80 transition hover:text-lilac"
               >
                 {link.label}
-              </a>
+              </Link>
             </li>
           ))}
           <li>
-            <a
-              href="#predict"
-              className="pill-button inline-block px-5 py-2 text-sm"
-            >
+            <Link to="/#predict" className="pill-button inline-block px-5 py-2 text-sm">
               Check a place
-            </a>
+            </Link>
           </li>
         </ul>
 
@@ -147,29 +135,23 @@ export default function Navbar() {
       {open && (
         <div
           id="mobile-menu"
-          ref={menuRef}
-          className="glass mx-auto mt-2 max-w-[1280px] p-3 md:hidden"
+          className="glass !bg-navy-deep/95 mx-auto mt-2 max-w-[1280px] p-3 md:hidden"
         >
           <ul className="flex flex-col gap-1">
             {LINKS.map((link) => (
               <li key={link.label}>
-                <a
-                  href={hrefFor(link.href)}
-                  onClick={() => setOpen(false)}
-                  className="block rounded-lg px-3 py-2.5 text-sm font-medium text-white/85 hover:bg-white/10"
+                <Link
+                  to={link.to}
+                  className="block rounded-lg px-3 py-3 text-base font-medium text-white/85 hover:bg-white/10"
                 >
                   {link.label}
-                </a>
+                </Link>
               </li>
             ))}
             <li>
-              <a
-                href="#predict"
-                onClick={() => setOpen(false)}
-                className="pill-button mt-1 block px-3 py-2.5 text-center text-sm"
-              >
+              <Link to="/#predict" className="pill-button mt-1 block px-3 py-3 text-center text-base">
                 Check a place
-              </a>
+              </Link>
             </li>
           </ul>
         </div>

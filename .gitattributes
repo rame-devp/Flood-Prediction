@@ -1,0 +1,3 @@
+# LightGBM finds its trees by byte position: Windows line endings would break the model
+experiments/real_hybrid/lightgbm.txt -text
+*.bat text eol=crlf

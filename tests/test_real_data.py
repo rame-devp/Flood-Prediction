@@ -13,7 +13,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from core import real_data, risk_index
+from core import real_data
 
 DISTRICTS = {"Ampara", "Batticaloa", "Trincomalee"}
 
@@ -151,18 +151,6 @@ def test_almost_every_satellite_scene_was_processed():
     failed = log["error"].notna().sum() if "error" in log else 0
     assert len(log) >= 3000
     assert failed <= 0.05 * len(log), f"{failed} of {len(log)} scenes failed"
-
-
-# ---------------------------------------------------------------- towns
-def test_town_baselines_cover_the_dashboard_towns(gn_ids):
-    towns = real_data.town_baselines()["towns"]
-    assert set(towns) == set(risk_index.town_names())
-    for name, t in towns.items():
-        assert t["cells"] > 0, name
-        assert -20 < t["elevation_m"] < 2600, name
-        assert t["distance_to_river_m"] >= 0, name
-        assert t["mean_flood_days"] >= 0, name
-        assert t["gn_id"] in gn_ids, f"{name} is not inside any GN division"
 
 
 # ---------------------------------------------------------------- metrics

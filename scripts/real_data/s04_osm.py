@@ -45,7 +45,7 @@ def overpass(name: str) -> dict:
         url = OVERPASS[attempt % len(OVERPASS)]
         try:
             r = requests.post(url, data={"data": QUERIES[name]}, timeout=900,
-                              headers={"User-Agent": "FloodGuard-research/1.0"})
+                              headers={"User-Agent": "python-requests"})
             r.raise_for_status()
             data = r.json()
             data["_fetched"] = time.strftime("%Y-%m-%d")

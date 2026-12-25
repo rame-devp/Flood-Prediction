@@ -2,18 +2,11 @@
 
 from __future__ import annotations
 
-import re
-
 import pytest
 from fastapi.testclient import TestClient
 
-from backend.app import create_app
+from backend.app import NOTICE, create_app
 from core import real_data
-
-NOTICE = (
-    "Research prototype built on real satellite flood records (Copernicus GFM, 2015-2026). "
-    "Not for real emergency decisions."
-)
 
 
 @pytest.fixture(scope="session")
@@ -35,14 +28,7 @@ def test_config_endpoint(client):
         "Trincomalee Town",
         "Kinniya",
     ]
-    assert body["scenarios"] == [
-        "Normal",
-        "Moderate",
-        "Heavy",
-        "Extreme",
-        "Climate Change",
-    ]
-    assert body["placeholder"] is True
+    assert "Not an official warning" in NOTICE and "117" in NOTICE
 
 
 def test_config_has_no_synthetic_feature_bounds(client):
@@ -51,106 +37,17 @@ def test_config_has_no_synthetic_feature_bounds(client):
     assert "Copernicus" in body["data_sources"]
 
 
-# --------------------------------------------------------------- dashboard
-def test_dashboard_ok(client):
-    response = client.get(
-        "/api/dashboard",
-        params={"location": "Batticaloa Town", "scenario": "Extreme"},
-    )
-    assert response.status_code == 200
-    body = response.json()
-    assert body["location"] == "Batticaloa Town"
-    assert body["scenario"] == "Extreme"
-    assert body["notice"] == NOTICE
-    assert 0.0 <= body["risk_index"]["score"] <= 1.0
-    assert body["risk_index"]["class"] in {"Low", "Medium", "High", "Critical"}
-    assert body["water_level"]["marker"] in {"Rising", "Steady"}
-    assert len(body["towns"]) == 6
-    assert len(body["alerts"]["cards"]) == 3
-    assert len(body["sparklines"]["risk_index"]) == 5
-
-
-def test_dashboard_alert_cards_carry_disclaimer(client):
-    body = client.get(
-        "/api/dashboard",
-        params={"location": "Kinniya", "scenario": "Heavy"},
-    ).json()
-    for card in body["alerts"]["cards"]:
-        assert card["disclaimer"] == "Demo alert - not an official warning"
-        assert "Demo" in card["timestamp"]
-        assert card["severity_label"] in {"Urgent", "Advisory", "Info"}
-        assert card["placeholder"] is True
-
-
-def test_dashboard_flags_placeholders(client):
-    body = client.get(
-        "/api/dashboard",
-        params={"location": "Kalmunai", "scenario": "Normal"},
-    ).json()
-    assert body["risk_index"]["placeholder"] is True
-    assert body["water_level"]["placeholder"] is True
-    assert body["alerts"]["placeholder"] is True
-    # rainfall comes from real CHIRPS percentiles - not a placeholder
-    assert body["rainfall"]["placeholder"] is False
-
-
-def test_dashboard_unknown_location_is_clear(client):
-    response = client.get(
-        "/api/dashboard",
-        params={"location": "Colombo", "scenario": "Normal"},
-    )
-    assert response.status_code == 400
-    assert "Unknown location" in response.json()["detail"]
-    assert "Batticaloa Town" in response.json()["detail"]
-
-
-def test_dashboard_unknown_scenario_is_clear(client):
-    response = client.get(
-        "/api/dashboard",
-        params={"location": "Kinniya", "scenario": "Apocalypse"},
-    )
-    assert response.status_code == 400
-    assert "Unknown scenario" in response.json()["detail"]
-    assert "Climate Change" in response.json()["detail"]
-
-
-def test_dashboard_missing_params_rejected(client):
-    response = client.get("/api/dashboard", params={"location": "Kinniya"})
-    assert response.status_code == 422
-
-
-def test_dashboard_has_no_live_or_realtime_wording(client):
-    body = client.get(
-        "/api/dashboard",
-        params={"location": "Kattankudy", "scenario": "Moderate"},
-    ).json()
-    serialised = str(body).lower()
-    for banned in ("real-time", "realtime", "live feed", "live data", "live sensor",
-                   "official warning:"):
-        assert banned not in serialised, f"found banned wording: {banned}"
-    # "official warning" may only ever appear negated
-    assert serialised.count("official warning") == serialised.count(
-        "not an official warning"
-    ), "every 'official warning' mention must be the negated disclaimer"
-
-
-def test_dashboard_rainfall_is_real_chirps(client):
-    body = client.get(
-        "/api/dashboard", params={"location": "Kalmunai", "scenario": "Extreme"}
-    ).json()
-    assert body["rainfall"]["value_mm_7d"] == pytest.approx(227.305, abs=0.01)
-    assert "CHIRPS" in body["rainfall"]["note"]
-    assert "eastern_sl_flood_data" not in str(body)
-
-
 # ------------------------------------------------------------ removed routes
 @pytest.mark.parametrize("method,path", [
     ("post", "/api/predict"),
     ("post", "/api/predict/current/Ampara%20Town"),
     ("get", "/api/presets"),
     ("get", "/api/spatial-eval"),
+    ("get", "/api/dashboard"),
+    ("get", "/api/shelters"),
+    ("get", "/api/risk-matrix"),
 ])
-def test_synthetic_model_routes_are_gone(client, method, path):
+def test_synthetic_and_mock_routes_are_gone(client, method, path):
     assert getattr(client, method)(path).status_code in (404, 405)
 
 
@@ -247,66 +144,6 @@ def test_district_summary_endpoint(client):
     for values in districts.values():
         assert 0 <= values["flooded_share"] <= 1
         assert 0 < values["mean_distance_to_hospital_km"] < 100
-    assert body["placeholder"] is False
-
-
-# ----------------------------------------------------------------- shelters
-def test_shelters_endpoint_default(client):
-    body = client.get("/api/shelters").json()
-    assert body["placeholder"] is True
-    assert body["note"] == (
-        "Replace with Disaster Management Centre verified shelters"
-    )
-    assert len(body["shelters"]) == 3
-    for shelter in body["shelters"]:
-        assert shelter["badge"] == "Placeholder"
-        assert shelter["is_placeholder"] is True
-        assert shelter["address"] is None
-        assert shelter["phone"] is None
-        assert shelter["get_directions_enabled"] is False
-        assert shelter["view_alternative_enabled"] is False
-        assert shelter["disabled_tooltip"]
-
-
-def test_shelters_distances_sorted_and_computed(client):
-    body = client.get("/api/shelters", params={"location": "Kattankudy"}).json()
-    distances = [s["distance_km"] for s in body["shelters"]]
-    assert distances == sorted(distances)
-    for shelter in body["shelters"]:
-        assert shelter["distance_km"] >= 0
-        assert shelter["distance_from_town"] == "Kattankudy"
-        assert shelter["distance_is_placeholder"] is True
-
-
-def test_shelters_no_invented_phone_or_address(client):
-    body = client.get("/api/shelters").json()
-    serialised = str(body).lower()
-    for banned in ("+94", "http://", "https://"):
-        assert banned not in serialised
-    # whole words only: the source name "OpenStreetMap" is allowed
-    assert not re.search(r"\b(street|road)\b", serialised)
-
-
-def test_shelters_unknown_location(client):
-    response = client.get("/api/shelters", params={"location": "Nonsense"})
-    assert response.status_code == 400
-    assert "Unknown location" in response.json()["detail"]
-
-
-def test_shelters_include_real_district_average(client):
-    body = client.get("/api/shelters").json()
-    summary = body["district_summary"]
-    expected = real_data.district_summary()["Batticaloa"]["mean_distance_to_hospital_km"]
-    assert summary["Batticaloa"]["nearest_hospital_km_mean"] == expected
-    assert summary["Batticaloa"]["placeholder"] is False
-    assert "OpenStreetMap" in summary["Batticaloa"]["source"]
-
-
-def test_shelter_zero_distance_is_explained(client):
-    body = client.get("/api/shelters", params={"location": "Trincomalee Town"}).json()
-    nearest = body["shelters"][0]
-    if nearest["distance_km"] == 0.0:
-        assert nearest["distance_note"] and "placeholder" in nearest["distance_note"]
 
 
 # ------------------------------------------------------------- methodology
@@ -321,6 +158,8 @@ def test_methodology_endpoint(client):
     assert body["dataset"]["gn_divisions"] == real_data.dataset_summary()["gn_divisions"]
     assert len(body["data_sources"]) >= 9
     assert len(body["planned_work"]) == 3
+    assert "scripts/live_forecast.py" in scripts
+    assert len(body["early_warning"]["models"]) == 10 and len(body["early_warning"]["importance"]) == 10
 
 
 def test_methodology_references_present(client):
@@ -338,14 +177,14 @@ def test_methodology_lists_result_pngs(client):
 
 def test_methodology_limits_cover_the_real_data(client):
     text = " ".join(client.get("/api/methodology").json()["limitations"]).lower()
-    for expected in ("6-12 days", "frequency", "surface model", "placeholder", "early-warning"):
+    for expected in ("5-12 days", "frequency", "surface model", "false alarms", "not an official warning"):
         assert expected in text, f"missing limitation: {expected}"
     assert "synthetic" not in text
 
 
 def test_no_response_mentions_the_synthetic_csv(client):
     for path in ("/api/config", "/api/metrics", "/api/methodology", "/api/district-summary",
-                 "/api/research-summary", "/api/shelters"):
+                 "/api/research-summary", "/api/village-forecast"):
         text = client.get(path).text
         assert "eastern_sl_flood_data" not in text, path
         assert "using synthetic data" not in text, path
@@ -417,10 +256,9 @@ def test_current_conditions_success(client, monkeypatch):
             "source": "Open-Meteo (weather + GloFAS flood forecast)",
             "note": (
                 "Current rainfall and 7-day total classified against the scenario "
-                "rainfall thresholds (p50/p75/p90/p99) for context only. "
+                "rainfall thresholds (p75/p90/p99) for context only. "
                 "Forecast, not an official flood warning. Not an emergency feed."
             ),
-            "placeholder": False,
         },
     )
     response = client.get("/api/current-conditions/Ampara%20Town")
@@ -432,7 +270,6 @@ def test_current_conditions_success(client, monkeypatch):
     assert body["rainfall_30d_mm"] == 300.0
     assert body["current_scenario"] == "Heavy"
     assert body["river_discharge_m3s"] == 12.3
-    assert body["placeholder"] is False
 
 
 def test_chirps_forecast_endpoint_returns_isolated_forecast(client, monkeypatch):
@@ -485,19 +322,6 @@ def test_chirps_forecast_endpoint_rejects_unknown_location(client, monkeypatch):
 
     assert response.status_code == 400
     assert "Unknown CHIRPS forecast location" in response.json()["detail"]
-
-
-def test_risk_matrix_endpoint(client):
-    response = client.get("/api/risk-matrix")
-    assert response.status_code == 200
-    body = response.json()
-    assert body["placeholder"] is True
-    records = body["records"]
-    assert len(records) == 30
-    assert set(records[0]) == {"location", "scenario", "risk_index", "risk_level"}
-    assert len({r["location"] for r in records}) == 6
-    assert len({r["scenario"] for r in records}) == 5
-    assert all(0 <= r["risk_index"] <= 1 for r in records)
 
 
 def test_spa_fallback_does_not_shadow_api(client):

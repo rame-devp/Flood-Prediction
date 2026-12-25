@@ -1,7 +1,7 @@
 /**
  * API client for the FloodGuard backend.
  *
- * Every response includes the research-prototype notice from the server;
+ * Every response includes the "not an official warning" notice from the server;
  * this module never invents values of its own.
  */
 
@@ -46,11 +46,7 @@ async function request(path, options = {}) {
 
 export const api = {
   config: () => request("/api/config"),
-  dashboard: (location, scenario) =>
-    request(
-      `/api/dashboard?location=${encodeURIComponent(location)}` +
-        `&scenario=${encodeURIComponent(scenario)}`
-    ),
+  villageForecast: () => request("/api/village-forecast"),
   metrics: () => request("/api/metrics"),
   featureImportance: () => request("/api/feature-importance"),
   districtSummary: () => request("/api/district-summary"),
@@ -58,11 +54,6 @@ export const api = {
   place: (gnId) => request(`/api/places/${encodeURIComponent(gnId)}`),
   hazardMap: () => request("/api/hazard-map"),
   methodology: () => request("/api/methodology"),
-  shelters: (location) =>
-    request(
-      `/api/shelters${location ? `?location=${encodeURIComponent(location)}` : ""}`
-    ),
-  riskMatrix: () => request("/api/risk-matrix"),
   currentConditions: (location) =>
     request(`/api/current-conditions/${encodeURIComponent(location)}`),
   floodStory: () => request("/api/flood-story"),

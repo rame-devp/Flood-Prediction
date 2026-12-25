@@ -2,7 +2,7 @@ const CARDS = [
   {
     title: "Prepare Before",
     body:
-      "Make a family emergency plan. Pack water, food, medicines and documents. Know your nearest evacuation point.",
+      "Make a family emergency plan. Pack water, food, medicines and documents. Ask your Grama Niladhari where the nearest safe centre is.",
     icon: (
       <>
         <rect x="10" y="26" width="44" height="34" rx="4" fill="#3b2f52" stroke="#e4d2fb" strokeWidth="2.5" />
@@ -44,9 +44,9 @@ const CARDS = [
 /** Flood Safety: three illustrated cards using inline SVG (no stock photos). */
 export default function FloodSafety() {
   return (
-    <section id="safety" className="mx-auto mt-16 max-w-[1200px] px-4 sm:px-6">
-      <h2 className="text-2xl font-bold text-navy">Flood Safety</h2>
-      <p className="mt-1 text-sm text-muted">
+    <section id="safety" className="mx-auto mt-16 max-w-[1280px] px-5 sm:px-8">
+      <h2 className="font-display text-[2.4rem] leading-[1.05] text-navy sm:text-[3.4rem]">Stay safe in a flood</h2>
+      <p className="mt-3 text-base text-ink">
         Simple steps for households in Eastern Sri Lanka.
       </p>
 
@@ -68,8 +68,11 @@ export default function FloodSafety() {
       </div>
 
       <p className="mt-6 text-center text-sm text-ink">
-        For official guidance, contact the{" "}
-        <span className="font-semibold text-navy">Disaster Management Centre.</span>
+        In danger, or for official guidance, call the Disaster Management Centre on{" "}
+        <a href="tel:117" className="font-bold text-navy underline underline-offset-4">
+          117
+        </a>
+        , 24 hours a day.
       </p>
     </section>
   );

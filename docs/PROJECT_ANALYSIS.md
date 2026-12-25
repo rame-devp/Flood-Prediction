@@ -1,5 +1,9 @@
 # FloodGuard — Comprehensive Project vs. Proposal Analysis
 
+> **Old record, 30 November 2026.** It describes the first version, on synthetic data. Since then the
+> data was replaced with real data, the deep-learning and hybrid models were built, and the live
+> early warning was added. Current state: [README](../README.md) and [viva notes](VIVA_NOTES.md).
+
 Reference: `AI_Flood_Severity_Classification_Research_Proposal.pdf` (InnovateNexus, ICST,
 8-week HDIT project). Analysis performed against the live repository state.
 

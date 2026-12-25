@@ -8,7 +8,7 @@ For the three members who are new to the project. English first, then Tamil.
 2. We collected 12 years of satellite pictures (2015 to 2026) showing where water covered the land.
 3. We also collected facts about each place: height, slope, rivers, soil, land use, people and rain.
 4. The computer learns which kinds of places and weather lead to floods.
-5. Our website shows each village's flood history. It is research, **not a warning system**.
+5. Our website says which villages may flood today and in the next 3 days, and shows each village's flood history. It is a student prototype, **not an official warning**.
 
 ## திட்டம் ஐந்து வரிகளில்
 
@@ -16,7 +16,9 @@ For the three members who are new to the project. English first, then Tamil.
 2. 2015 முதல் 2026 வரை எந்த இடங்களில் நீர் தேங்கியது என்பதைக் காட்டும் செயற்கைக்கோள் தரவுகளைச் சேகரித்தோம்.
 3. ஒவ்வொரு இடத்தின் உயரம், சரிவு, ஆறுகள், மண், நிலப் பயன்பாடு, மக்கள் தொகை, மழை ஆகிய விவரங்களையும் சேகரித்தோம்.
 4. எப்படியான இடங்களிலும் எப்படியான வானிலையிலும் வெள்ளம் வருகிறது என்பதைக் கணினி கற்றுக்கொள்கிறது.
-5. எங்கள் இணையதளம் ஒவ்வொரு கிராமத்தின் வெள்ள வரலாற்றைக் காட்டுகிறது. இது ஒரு ஆய்வுத் திட்டம்; **வெள்ள எச்சரிக்கை அமைப்பு அல்ல**.
+5. இன்றும் அடுத்த 3 நாட்களிலும் எந்தக் கிராமங்களில் வெள்ளம் வரக்கூடும் என்பதை எங்கள் இணையதளம் முன்கூட்டியே சொல்கிறது; ஒவ்வொரு கிராமத்தின் வெள்ள வரலாற்றையும் காட்டுகிறது. இது மாணவர்களின் முன்மாதிரித் திட்டம்; **உத்தியோகபூர்வ எச்சரிக்கை அல்ல**.
+
+Ready for more? The [viva notes](VIVA_NOTES.md) have what to say, what to show and likely questions.
 
 ## Words you will hear · நீங்கள் கேட்கும் சொற்கள்
 
@@ -26,13 +28,19 @@ For the three members who are new to the project. English first, then Tamil.
 | Model | A program that learned from examples | உதாரணங்களிலிருந்து கற்றுக்கொண்ட கணினி நிரல் |
 | Machine learning | Learning patterns from a table | அட்டவணையிலிருந்து வடிவங்களைக் கற்றல் |
 | Deep learning | Machine learning with many layers, good with sequences such as daily rain | பல அடுக்குகள் கொண்ட கற்றல்; தினசரி மழை போன்ற தொடர் தரவுகளுக்கு நல்லது |
-| Hybrid | One model for "where" joined with one for "when" | "எங்கே" மற்றும் "எப்போது" என்பதை இணைப்பது |
+| Hybrid | Two models answer together: one machine learning, one deep learning | இரண்டு மாதிரிகளின் பதில்களை இணைப்பது |
+| Early warning | Telling people before it happens | நடப்பதற்கு முன்பே சொல்வது |
+| False alarm | A warning, but no flood came | எச்சரித்தும் வெள்ளம் வராதது |
 | Testing | Checking the model on data it has never seen | மாதிரி முன்பு பார்க்காத தரவுகளில் சோதிப்பது |
 | GN division | A village-level area | கிராம சேவகர் பிரிவு |
 
 ## Your jobs · உங்கள் வேலைகள்
 
 Each job fills a real hole in the project, so the work is yours to explain in the viva.
+
+**Safety first.** Do jobs B and C by phone, after the flooding is over. Never travel through flood water for this project.
+
+**பாதுகாப்பே முதன்மை.** B, C வேலைகளை வெள்ளம் முடிந்த பின்னர் தொலைபேசி மூலம் செய்யுங்கள். இந்தத் திட்டத்திற்காக வெள்ள நீரில் பயணிக்க வேண்டாம்.
 
 ### Member A (knows some IT) · உறுப்பினர் A
 
@@ -50,9 +58,9 @@ This is the most valuable job: the project has no field check yet.
 
 ### Member C · உறுப்பினர் C
 
-**Find the real flood shelters.** The website's shelters are made-up placeholders. Ask the Divisional Secretariat, the Disaster Management Centre or GN officers for the official list. Record the name, village, and who told you and when.
+**Find the real flood shelters.** The website shows none, because we found no official list with locations. Ask the Divisional Secretariat, the Disaster Management Centre or GN officers for it. Record the name, village, and who told you and when.
 
-இணையதளத்தில் இப்போது உள்ள தங்குமிடங்கள் உண்மையானவை அல்ல. பிரதேச செயலகம், அனர்த்த முகாமைத்துவ நிலையம் அல்லது கிராம சேவகரிடம் உத்தியோகபூர்வப் பட்டியலைக் கேளுங்கள். பெயர், கிராமம், யாரிடம் எப்போது பெற்றீர்கள் என்பதைப் பதியுங்கள்.
+இணையதளத்தில் தங்குமிடங்கள் இன்னும் இல்லை; இட விவரங்களுடன் கூடிய உத்தியோகபூர்வப் பட்டியல் எங்களுக்குக் கிடைக்கவில்லை. பிரதேச செயலகம், அனர்த்த முகாமைத்துவ நிலையம் அல்லது கிராம சேவகரிடம் அந்தப் பட்டியலைக் கேளுங்கள். பெயர், கிராமம், யாரிடம் எப்போது பெற்றீர்கள் என்பதைப் பதியுங்கள்.
 
 ### All three · மூவரும்
 

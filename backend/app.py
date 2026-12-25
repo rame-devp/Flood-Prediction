@@ -2,8 +2,8 @@
 
 Endpoints
 ---------
-GET  /api/config                 - locations, scenarios, notice text, metadata
-GET  /api/dashboard              - everything the single-page dashboard shows
+GET  /api/config                 - towns, notice text, metadata
+GET  /api/village-forecast       - AI flood forecast per village, today + 3 days (updates itself)
 GET  /api/current-conditions/{t} - Open-Meteo rainfall + GloFAS discharge (context only)
 GET  /api/chirps-forecast/{t}    - archived CHIRPS rainfall-only forecast and diagnostics
 GET  /api/places                 - every GN division in the real dataset (for search)
@@ -12,57 +12,53 @@ GET  /api/hazard-map             - GN divisions (GeoJSON) with observed and pred
 GET  /api/metrics                - real-data severity models: test metrics, spatial hold-outs
 GET  /api/feature-importance     - SHAP importance of the real factors
 GET  /api/district-summary       - real per-district flood statistics
-GET  /api/shelters               - placeholder shelters + computed distances
-GET  /api/risk-matrix            - 6 towns x 5 scenarios risk index table
 GET  /api/flood-story            - real Jan 2024 rainfall/discharge with Bi-LSTM forecasts
 GET  /api/research-summary       - headline model results
 GET  /api/methodology            - metrics, data sources, pipeline, limits, references
 
+Starting the server also starts the live forecast (backend/forecast.py): it runs
+scripts/live_forecast.py at once and then every 3 hours.
+
 Honesty rules enforced here:
-  * every response carries the research-prototype notice
-  * placeholder payloads are flagged with "placeholder": true
-  * the flood data is real (Copernicus GFM satellite observations); the
-    dashboard risk index stays labelled as a team heuristic
+  * every response carries the "not an official warning" notice
+  * only real observations, model estimates and forecasts are served, never sample values
 """
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from contextlib import asynccontextmanager
+from datetime import date
 from typing import Any
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from backend import weather
+from backend import forecast, weather
 from core import data as data_layer
 from core import chirps_forecast
 from core import real_data
 from core import research_results
-from core import risk_index as risk
-from core import shelters as shelter_layer
 
 NOTICE = (
-    "Research prototype built on real satellite flood records (Copernicus GFM, 2015-2026). "
-    "Not for real emergency decisions."
+    "AI prototype by students. Not an official warning. "
+    "In danger, call 117 (Disaster Management Centre)."
 )
-DASHBOARD_DISCLAIMER = (
-    "Scenario-based demo. The risk index is a team heuristic over real rainfall and "
-    "terrain data; water level is a scenario placeholder. Not from field sensors or "
-    "official bulletins."
-)
-HERO_EYEBROW = (
-    "AI-powered flood hazard insights for Eastern Sri Lanka. A research prototype "
-    "built on real satellite flood records."
-)
+
+
+@asynccontextmanager
+async def _lifespan(app: FastAPI):
+    forecast.start()
+    yield
 
 
 def create_app() -> FastAPI:
     app = FastAPI(
         title="FloodGuard API",
         description=NOTICE,
-        version="0.2.0",
+        version="0.3.0",
+        lifespan=_lifespan,
     )
 
     # A missing real-data file means the pipeline has not been run: say so, do not 500.
@@ -83,10 +79,8 @@ def create_app() -> FastAPI:
     # -----------------------------------------------------------------
     @app.get("/api/config")
     def get_config() -> dict[str, Any]:
-        cfg = risk.load_config()
         return {
             "notice": NOTICE,
-            "hero_eyebrow": HERO_EYEBROW,
             "brand": "FloodGuard",
             "project_title": (
                 "AI-Based Flood Hazard Detection and Severity Classification "
@@ -94,182 +88,20 @@ def create_app() -> FastAPI:
                 "Learning and Deep Learning Framework"
             ),
             "team": "InnovateNexus",
-            "locations": risk.town_names(),
-            "scenarios": risk.SCENARIO_ORDER,
+            "locations": list(data_layer.TOWNS),
             "default_location": "Batticaloa Town",
-            "default_scenario": "Normal",
             "districts": data_layer.EASTERN_DISTRICTS,
-            "risk_classes": risk.CLASS_ORDER,
-            "class_colors": {
-                "Low": "#75DDDF",
-                "Medium": "#8FC7E8",
-                "High": "#E8A33D",
-                "Critical": "#E5736A",
-            },
-            "alert_labels": cfg["alerts"]["class_to_label"],
-            "alert_actions": cfg["alerts"]["actions"],
-            "alert_disclaimer": cfg["alerts"]["disclaimer"],
-            "water_level_note": (
-                "Water level is a scenario input from risk_config.yaml. "
-                "There is no measured water-level source "
-                "(PLACEHOLDER - team to confirm)."
-            ),
-            "risk_index_note": risk.HEURISTIC_NOTE,
             "data_sources": real_data.SOURCE_NOTE,
-            "openmeteo_available": True,
-            "placeholder": True,
         }
 
     # -----------------------------------------------------------------
-    # /api/dashboard
+    # /api/village-forecast
     # -----------------------------------------------------------------
-    @app.get("/api/dashboard")
-    def get_dashboard(
-        location: str = Query(..., min_length=1, description="one of the six towns"),
-        scenario: str = Query(..., min_length=1, description="one of the five scenarios"),
-    ) -> dict[str, Any]:
-        if location not in risk.town_names():
-            raise HTTPException(
-                status_code=400,
-                detail=(
-                    f"Unknown location {location!r}. "
-                    f"Valid options: {', '.join(risk.town_names())}"
-                ),
-            )
-        if scenario not in risk.SCENARIO_ORDER:
-            raise HTTPException(
-                status_code=400,
-                detail=(
-                    f"Unknown scenario {scenario!r}. "
-                    f"Valid options: {', '.join(risk.SCENARIO_ORDER)}"
-                ),
-            )
-
-        index = risk.compute_index(location, scenario)
-        normal_index = risk.compute_index(location, "Normal")
-        counts = risk.alert_counts(scenario)
-
-        town_cfg = risk.load_config()["towns"][location]
-        water_m = risk.scenario_water_level(scenario)
-        water_normal = risk.scenario_water_level("Normal")
-        rainfall_mm = risk.scenario_rainfall(scenario)
-
-        risk_trend = "Up" if index["index"] > normal_index["index"] else "Same"
-        if index["index"] < normal_index["index"]:
-            risk_trend = "Down"
-
-        # Alert cards: three highest-index towns, timestamped as computed.
-        computed_at = datetime.now(timezone.utc).astimezone()
-        top_three = risk.highest_three(scenario)
-        alert_cards = []
-        for entry in top_three:
-            alert_cards.append(
-                {
-                    "severity_label": entry["severity_label"],
-                    "risk_class": entry["class"],
-                    "location": entry["town"],
-                    "district": entry["district"],
-                    "index": entry["index"],
-                    "timestamp": f"Demo - computed {computed_at.strftime('%Y-%m-%d %H:%M %Z')}",
-                    "recommended_action": entry["recommended_action"],
-                    "disclaimer": entry["disclaimer"],
-                    "placeholder": True,
-                }
-            )
-
-        # Map data: six towns with index, class and overlay radius.
-        towns_payload = []
-        for entry in risk.all_towns(scenario):
-            cfg = risk.load_config()["towns"][entry["town"]]
-            towns_payload.append(
-                {
-                    "name": entry["town"],
-                    "district": entry["district"],
-                    "latitude": float(cfg["latitude"]),
-                    "longitude": float(cfg["longitude"]),
-                    "index": entry["index"],
-                    "class": entry["class"],
-                    # circle radius in metres, follows the index (illustrative)
-                    "overlay_radius_m": int(9000 + entry["index"] * 26000),
-                }
-            )
-
-        shelters = shelter_layer.shelters_with_distance(
-            location, float(town_cfg["latitude"]), float(town_cfg["longitude"])
-        )
-
-        sparkline_labels = risk.SCENARIO_ORDER
-        sparklines = {
-            "labels": sparkline_labels,
-            "note": "across scenarios",
-            "risk_index": risk.index_series(location, "index"),
-            "water_level": risk.index_series(location, "water_level"),
-            "rainfall": risk.index_series(location, "rainfall"),
-            "alerts": risk.alert_series(),
-        }
-
-        return {
-            "location": location,
-            "scenario": scenario,
-            "district": index["district"],
-            "notice": NOTICE,
-            "disclaimer": DASHBOARD_DISCLAIMER,
-            "risk_index": {
-                "class": index["class"],
-                "score": index["index"],
-                "normal_score": normal_index["index"],
-                "trend_vs_normal": risk_trend,
-                "trend_label": risk_trend,
-                "factors": index["factors"],
-                "weights": index["weights"],
-                "note": risk.HEURISTIC_NOTE,
-                "placeholder": True,
-            },
-            "water_level": {
-                "value_m": water_m,
-                "normal_m": water_normal,
-                "marker": risk.water_level_marker(scenario),
-                "scenario_max_m": max(
-                    risk.scenario_water_level(s) for s in risk.SCENARIO_ORDER
-                ),
-                "note": (
-                    "Scenario input from risk_config.yaml (placeholder). "
-                    "No dataset source exists for water level."
-                ),
-                "placeholder": True,
-            },
-            "rainfall": {
-                "value_mm_7d": rainfall_mm,
-                "percentile_key": risk.load_config()["scenarios"][scenario][
-                    "rainfall_percentile_key"
-                ],
-                "multiplier": risk.scenario_multiplier(scenario),
-                "note": (
-                    "Percentiles (p50/p75/p90/p99) of real 7-day CHIRPS "
-                    "rainfall at the six towns, 2015 onward; Climate "
-                    "Change = Extreme x PLACEHOLDER multiplier."
-                ),
-                "placeholder": False,
-            },
-            "alerts": {
-                "total": counts["total"],
-                "most_severe_level": counts["most_severe_level"],
-                "most_severe_count": counts["most_severe_count"],
-                "cards": alert_cards,
-                "towns_evaluated": len(risk.town_names()),
-                "disclaimer": "Demo alert - not an official warning",
-                "note": (
-                    "Scenario-based demonstration generated by the team "
-                    "risk index. Not an official warning."
-                ),
-                "placeholder": True,
-            },
-            "sparklines": sparklines,
-            "towns": towns_payload,
-            "shelters": shelters,
-            "district_summary": shelter_layer.district_hospital_distance(),
-            "placeholder": True,
-        }
+    @app.get("/api/village-forecast")
+    def get_village_forecast() -> dict[str, Any]:
+        """The newest saved forecast (null until the first one is ready) and how the model did in testing."""
+        return {"notice": NOTICE, **forecast.status, "today": date.today().isoformat(),
+                "forecast": forecast.latest(), "test": forecast.test_scores()}
 
     # -----------------------------------------------------------------
     # /api/current-conditions/{location}  (Open-Meteo, no API key)
@@ -291,29 +123,6 @@ def create_app() -> FastAPI:
             raise HTTPException(status_code=503, detail=str(exc)) from exc
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
-
-    # -----------------------------------------------------------------
-    # /api/risk-matrix  (6 towns x 5 scenarios)
-    # -----------------------------------------------------------------
-    @app.get("/api/risk-matrix")
-    def get_risk_matrix() -> dict[str, Any]:
-        records = []
-        for loc in risk.town_names():
-            for scen in risk.SCENARIO_ORDER:
-                index = risk.compute_index(loc, scen)
-                records.append(
-                    {
-                        "location": loc,
-                        "scenario": scen,
-                        "risk_index": index["index"],
-                        "risk_level": index["class"],
-                    }
-                )
-        return {
-            "notice": NOTICE,
-            "records": records,
-            "placeholder": True,
-        }
 
     # -----------------------------------------------------------------
     # Real places: GN divisions with observed floods and the model prediction
@@ -365,7 +174,7 @@ def create_app() -> FastAPI:
 
     @app.get("/api/metrics")
     def get_metrics() -> dict[str, Any]:
-        return {"notice": NOTICE, **metrics_payload(), "placeholder": False}
+        return {"notice": NOTICE, **metrics_payload()}
 
     def importance_payload() -> dict[str, Any]:
         return {
@@ -377,7 +186,7 @@ def create_app() -> FastAPI:
 
     @app.get("/api/feature-importance")
     def get_feature_importance() -> dict[str, Any]:
-        return {"notice": NOTICE, **importance_payload(), "placeholder": False}
+        return {"notice": NOTICE, **importance_payload()}
 
     @app.get("/api/district-summary")
     def get_district_summary() -> dict[str, Any]:
@@ -385,34 +194,7 @@ def create_app() -> FastAPI:
             "notice": NOTICE,
             "districts": real_data.district_summary(),
             "note": "Real statistics over every 100 m place in each district (data/real/web/gn_profiles.csv).",
-            "placeholder": False,
         }
-
-    # -----------------------------------------------------------------
-    # /api/shelters
-    # -----------------------------------------------------------------
-    @app.get("/api/shelters")
-    def get_shelters(
-        location: str | None = Query(None, description="town to measure from"),
-    ) -> dict[str, Any]:
-        cfg = risk.load_config()
-        if location is None:
-            location = "Batticaloa Town"
-        if location not in cfg["towns"]:
-            raise HTTPException(
-                status_code=400,
-                detail=(
-                    f"Unknown location {location!r}. "
-                    f"Valid options: {', '.join(risk.town_names())}"
-                ),
-            )
-        town_cfg = cfg["towns"][location]
-        payload = shelter_layer.shelters_with_distance(
-            location, float(town_cfg["latitude"]), float(town_cfg["longitude"])
-        )
-        payload["notice"] = NOTICE
-        payload["district_summary"] = shelter_layer.district_hospital_distance()
-        return payload
 
     # -----------------------------------------------------------------
     # /api/methodology - everything the methodology page renders
@@ -422,6 +204,7 @@ def create_app() -> FastAPI:
         summary = real_data.dataset_summary()
         return {
             "notice": NOTICE,
+            "early_warning": forecast.test_details(),
             "metrics": metrics_payload(),
             "feature_importance": importance_payload(),
             "dataset": {
@@ -430,19 +213,19 @@ def create_app() -> FastAPI:
                 "training_rows": summary["training_rows"],
                 "training_class_counts": summary["training_class_counts"],
                 "min_observations": summary["min_observations"],
-                "factors": summary["factors"],
+                "factors": [f for f in summary["factors"] if f != "water_pct"],  # in the table, never given to a model
             },
             "data_sources": [
                 {"group": "Flood labels", "source": "Copernicus Global Flood Monitoring (GFM): flood extent from every Sentinel-1 radar pass, 20 m, 2015-2026", "licence": "CC BY 4.0"},
                 {"group": "Terrain", "source": "Copernicus DEM GLO-30: elevation, slope, curvature, TRI, TWI, STI, HAND, drainage", "licence": "Copernicus DEM licence"},
                 {"group": "Rainfall", "source": "CHIRPS v2.0 monthly and daily rainfall, 2015 onward", "licence": "Public domain"},
                 {"group": "Land cover", "source": "ESA WorldCover 10 m, 2021", "licence": "CC BY 4.0"},
-                {"group": "Vegetation / water", "source": "Copernicus Sentinel-2 L2A NDVI and NDWI, 2023 dry-season median", "licence": "Copernicus open licence"},
+                {"group": "Vegetation / water", "source": "Copernicus Sentinel-2 L2A NDVI and NDWI, 2026 dry-season median", "licence": "Copernicus open licence"},
                 {"group": "Soil", "source": "SoilGrids 2.0, 250 m", "licence": "CC BY 4.0"},
                 {"group": "Population", "source": "WorldPop 2024, 100 m", "licence": "CC BY 4.0"},
                 {"group": "Roads, hospitals, rivers", "source": "OpenStreetMap via Overpass API", "licence": "ODbL"},
                 {"group": "Boundaries", "source": "Survey Department of Sri Lanka (HDX COD-AB): 3 districts, DS and GN divisions", "licence": "CC BY-IGO"},
-                {"group": "Current conditions (context only)", "source": "Open-Meteo weather-model rainfall and GloFAS river discharge", "licence": "CC BY 4.0"},
+                {"group": "Live rain, rain forecast and river flow", "source": "Open-Meteo weather-model rainfall and GloFAS modelled river discharge, updated every 3 hours", "licence": "CC BY 4.0"},
             ],
             "result_images": sorted(p.name for p in real_data.RESULTS.glob("*.png")),
             "pipeline": [
@@ -457,16 +240,22 @@ def create_app() -> FastAPI:
                 {"step": 8, "name": "Severity models: LR, RF, LightGBM, XGBoost, ANN with spatial validation and SHAP",
                  "script": "scripts/train_real_severity.py", "status": "done",
                  "note": "Test set = 30% of 10 km blocks never seen in training; 5-fold block cross-validation; leave-one-district-out."},
-                {"step": 9, "name": "Website files: GN profiles, map and town baselines", "script": "scripts/real_data/s08_web_export.py", "status": "done"},
+                {"step": 9, "name": "Website files: GN profiles and map", "script": "scripts/real_data/s08_web_export.py", "status": "done"},
                 {"step": 10, "name": "LSTM / Bi-LSTM rainfall and discharge forecasts (1-3 days)",
                  "script": "scripts/train_temporal_lstm.py", "status": "done",
                  "note": "Real CHIRPS daily rainfall and GloFAS modelled discharge; temporal and leave-one-town-out hold-outs."},
+                {"step": 11, "name": "Early-warning hybrid: LightGBM (machine learning) averaged with a two-branch network (Bi-LSTM for weather + dense layers for land)",
+                 "script": "scripts/train_real_hybrid.py", "status": "done",
+                 "note": "Trained on satellite dates up to 2021, chosen on 2022-2023, tested on 2024 onward, using the rain forecasts that were really available 1-3 days ahead."},
+                {"step": 12, "name": "New satellite pictures, added by themselves", "script": "scripts/satellite_update.py", "status": "live"},
+                {"step": 13, "name": "Village flood forecast for today and the next 3 days", "script": "scripts/live_forecast.py", "status": "live",
+                 "note": "Runs when the site starts and every 3 hours. Earlier forecasts are checked against each new satellite picture."},
             ],
             "limitations": real_data.LIMITATIONS,
             "planned_work": [
                 "Obtain Disaster Management Centre damage records to add depth/impact to the frequency-based severity",
-                "Obtain Irrigation Department gauge water levels to replace the water-level scenario input and modelled GloFAS discharge",
-                "Replace placeholder shelters with the official evacuation-centre list",
+                "Obtain Irrigation Department gauge water levels to replace the modelled GloFAS river discharge",
+                "Add the official evacuation-centre list once the Disaster Management Centre provides it",
             ],
             "references": [
                 {
@@ -486,7 +275,6 @@ def create_app() -> FastAPI:
                     "note": "One of the five severity models.",
                 },
             ],
-            "placeholder": False,
         }
 
     # -----------------------------------------------------------------

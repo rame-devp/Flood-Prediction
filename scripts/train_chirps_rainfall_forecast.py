@@ -1,7 +1,7 @@
 """Train and backtest a one-month CHIRPS rainfall forecaster for six Eastern towns.
 
 Real (non-synthetic) data: CHIRPS v2.0 monthly rainfall sampled at the six
-town pixels in risk_config.yaml, for every monthly raster in
+town pixels in core/data.py, for every monthly raster in
 data/chc/chirps-monthly/. The script also writes the sampled series to
 data/chc/eastern_sri_lanka_chirps_monthly_<start>_<end>.csv, which the
 temporal deep-learning script reuses.
@@ -27,7 +27,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from core import risk_index
+from core.data import TOWNS
 from scripts.chirps_raster import RASTER_DIR, sample_monthly_raster
 
 
@@ -92,7 +92,7 @@ def build_supervised(
 
 
 def sample_town_monthly_series(raster_dir: Path = RASTER_DIR) -> pd.DataFrame:
-    towns = risk_index.load_config()["towns"]
+    towns = TOWNS
     sites = pd.DataFrame(
         [
             {
@@ -262,7 +262,7 @@ def main() -> None:
         raise ValueError("No site has a complete 12-month sequence for forecasting.")
 
     output_dir.mkdir(parents=True, exist_ok=False)
-    towns = risk_index.load_config()["towns"]
+    towns = TOWNS
     shared = monthly.assign(
         month=monthly["month"].astype(str),
         latitude=monthly["site"].map(lambda s: float(towns[s]["latitude"])),
