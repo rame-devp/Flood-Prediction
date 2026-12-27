@@ -39,7 +39,7 @@ For the whole team, in plain English. The test scores are also on the website's
 6. It asks both AI models about 764 villages for 4 days: today and the next 3 (`scripts/live_forecast.py`).
 7. It saves the answer in `data/live/`, and the website shows it.
 
-Measured on 25 December from a clean start: site open after 11 seconds, first forecast after 48.
+Measured on 27 December, with the website rebuilt: site open after 17 seconds, first forecast after 71.
 All sources are free and open. No API keys and no passwords are needed.
 
 ## How the AI decides
