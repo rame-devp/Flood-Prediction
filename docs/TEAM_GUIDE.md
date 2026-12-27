@@ -8,7 +8,7 @@ For the three members who are new to the project. English first, then Tamil.
 2. We collected 12 years of satellite pictures (2015 to 2026) showing where water covered the land.
 3. We also collected facts about each place: height, slope, rivers, soil, land use, people and rain.
 4. The computer learns which kinds of places and weather lead to floods.
-5. Our website says which villages may flood today and in the next 3 days, and shows each village's flood history. It is a student prototype, **not an official warning**.
+5. Our website names the villages where flooding is expected today and in the next 3 days, and shows each village's flood history. It is a student prototype, **not an official warning**.
 
 ## திட்டம் ஐந்து வரிகளில்
 
@@ -16,7 +16,7 @@ For the three members who are new to the project. English first, then Tamil.
 2. 2015 முதல் 2026 வரை எந்த இடங்களில் நீர் தேங்கியது என்பதைக் காட்டும் செயற்கைக்கோள் தரவுகளைச் சேகரித்தோம்.
 3. ஒவ்வொரு இடத்தின் உயரம், சரிவு, ஆறுகள், மண், நிலப் பயன்பாடு, மக்கள் தொகை, மழை ஆகிய விவரங்களையும் சேகரித்தோம்.
 4. எப்படியான இடங்களிலும் எப்படியான வானிலையிலும் வெள்ளம் வருகிறது என்பதைக் கணினி கற்றுக்கொள்கிறது.
-5. இன்றும் அடுத்த 3 நாட்களிலும் எந்தக் கிராமங்களில் வெள்ளம் வரக்கூடும் என்பதை எங்கள் இணையதளம் முன்கூட்டியே சொல்கிறது; ஒவ்வொரு கிராமத்தின் வெள்ள வரலாற்றையும் காட்டுகிறது. இது மாணவர்களின் முன்மாதிரித் திட்டம்; **உத்தியோகபூர்வ எச்சரிக்கை அல்ல**.
+5. இன்றும் அடுத்த 3 நாட்களிலும் எந்தக் கிராமங்களில் வெள்ளம் எதிர்பார்க்கப்படுகிறது என்பதை எங்கள் இணையதளம் முன்கூட்டியே சொல்கிறது; ஒவ்வொரு கிராமத்தின் வெள்ள வரலாற்றையும் காட்டுகிறது. இது மாணவர்களின் முன்மாதிரித் திட்டம்; **உத்தியோகபூர்வ எச்சரிக்கை அல்ல**.
 
 Ready for more? The [viva notes](VIVA_NOTES.md) have what to say, what to show and likely questions.
 
@@ -30,6 +30,8 @@ Ready for more? The [viva notes](VIVA_NOTES.md) have what to say, what to show a
 | Deep learning | Machine learning with many layers, good with sequences such as daily rain | பல அடுக்குகள் கொண்ட கற்றல்; தினசரி மழை போன்ற தொடர் தரவுகளுக்கு நல்லது |
 | Hybrid | Two models answer together: one machine learning, one deep learning | இரண்டு மாதிரிகளின் பதில்களை இணைப்பது |
 | Early warning | Telling people before it happens | நடப்பதற்கு முன்பே சொல்வது |
+| Flooding expected | A chance of 50% or more | வெள்ளம் எதிர்பார்க்கப்படுகிறது: வாய்ப்பு 50% அல்லது அதற்கு மேல் |
+| On alert | A chance of 25 to 50%: be ready | விழிப்பு நிலை: வாய்ப்பு 25 முதல் 50% வரை; தயாராக இருங்கள் |
 | False alarm | A warning, but no flood came | எச்சரித்தும் வெள்ளம் வராதது |
 | Testing | Checking the model on data it has never seen | மாதிரி முன்பு பார்க்காத தரவுகளில் சோதிப்பது |
 | GN division | A village-level area | கிராம சேவகர் பிரிவு |

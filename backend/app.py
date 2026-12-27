@@ -246,7 +246,7 @@ def create_app() -> FastAPI:
                  "note": "Real CHIRPS daily rainfall and GloFAS modelled discharge; temporal and leave-one-town-out hold-outs."},
                 {"step": 11, "name": "Early-warning hybrid: LightGBM (machine learning) averaged with a two-branch network (Bi-LSTM for weather + dense layers for land)",
                  "script": "scripts/train_real_hybrid.py", "status": "done",
-                 "note": "Trained on satellite dates up to 2021, chosen on 2022-2023, tested on 2024 onward, using the rain forecasts that were really available 1-3 days ahead."},
+                 "note": "Each year was predicted by models that knew only earlier years: chosen on 2019-2023, tested on 2024 onward with the rain forecasts that were really available 1-3 days ahead. The live models then learned from every picture."},
                 {"step": 12, "name": "New satellite pictures, added by themselves", "script": "scripts/satellite_update.py", "status": "live"},
                 {"step": 13, "name": "Village flood forecast for today and the next 3 days", "script": "scripts/live_forecast.py", "status": "live",
                  "note": "Runs when the site starts and every 3 hours. Earlier forecasts are checked against each new satellite picture."},

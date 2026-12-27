@@ -5,7 +5,7 @@ By hand:  .venv\\Scripts\\python.exe scripts\\live_forecast.py
 
 1. adds satellite pictures published since the last run (scripts/satellite_update.py)
 2. downloads the last 30 days of rain and river flow, and the rain forecast (Open-Meteo)
-3. asks the hybrid (LightGBM + two-branch deep network) for each village's flood level
+3. asks the hybrid (LightGBM + two-branch deep network) for each village's chance of flooding and level
 4. saves data/live/forecast_<today>.json, and checks earlier forecasts against
    satellite pictures taken after they were issued
 """
@@ -26,7 +26,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "scripts")]
 
 from core import hybrid, real_data  # noqa: E402
-from core.hybrid import CLASSES, LIVE, LOOKBACK, MANAMPITIYA, MODEL_DIR  # noqa: E402
+from core.hybrid import CLASSES, LIVE, LOOKBACK, MANAMPITIYA, MODEL_DIR, STATUSES  # noqa: E402
 from fetch_daily_hydrology import DISCHARGE_CSV, _get_json, glofas_daily, towns  # noqa: E402
 
 DAYS_AHEAD = 3
@@ -56,7 +56,7 @@ def weather(issue: date) -> dict[str, pd.DataFrame]:
 
 
 def predict(issue: date, conditions: dict[str, pd.DataFrame], obs: pd.DataFrame) -> pd.DataFrame:
-    """One row per village and day: flood level (0 Low, 1 Medium, 2 High) and the chance of flooding."""
+    """One row per village and day: the chance of flooding, what the site says about it (STATUSES) and the level (CLASSES)."""
     import tensorflow as tf
 
     network = tf.keras.models.load_model(MODEL_DIR / "two_branch.keras")
@@ -67,12 +67,14 @@ def predict(issue: date, conditions: dict[str, pd.DataFrame], obs: pd.DataFrame)
                      ignore_index=True)
     rows["date"] = pd.Timestamp(issue) + pd.to_timedelta(rows["lead"], unit="D")
     rows["cut"] = pd.Timestamp(issue) + pd.Timedelta(days=1)  # every picture we have, today's included
-    known = hybrid.known_before(rows, obs, villages["ds"])
-    place = hybrid.place_table(rows, villages.drop(columns=["ds", "town"]), known)
+    known = hybrid.known_before(rows, obs, villages)
+    place = hybrid.place_table(rows, villages.drop(columns=hybrid.PLACE_COLUMNS), known)
     raw = np.stack([conditions[town].iloc[lead:lead + LOOKBACK].to_numpy()
                     for town, lead in zip(rows["gn_id"].map(villages["town"]), rows["lead"])])
-    p = hybrid.predict(network, trees, raw, hybrid.scale_place(place, bundle), bundle)
-    return rows.assign(level=p.argmax(1), chance=hybrid.chances(p, bundle), town=rows["gn_id"].map(villages["town"]))
+    p = hybrid.predict(network, trees, raw, hybrid.scale_facts(place, raw, bundle), bundle)
+    chance = 1 - p[:, 0]
+    return rows.assign(chance=chance, status=np.digitize(chance, [hybrid.WARN, hybrid.EXPECTED]), level=hybrid.levels(p),
+                       town=rows["gn_id"].map(villages["town"]))
 
 
 def check_past(obs: pd.DataFrame) -> list[dict]:
@@ -107,14 +109,15 @@ def main() -> None:
     villages = [{
         "gn_id": int(gn_id), **names.loc[gn_id].to_dict(), "town": g["town"].iloc[0],
         "last_picture": str(last.loc[gn_id, "date"].date()), "last_flooded_share": round(float(last.loc[gn_id, "share"]), 3),
-        "days": [{"level": CLASSES[r.level], "chance": round(float(r.chance), 3)} for r in g.itertuples()],
+        "days": [{"status": STATUSES[r.status], "level": CLASSES[r.level], "chance": round(float(r.chance), 3)}
+                 for r in g.itertuples()],
     } for gn_id, g in rows.groupby("gn_id")]
     days = [str(issue + timedelta(days=n)) for n in range(DAYS_AHEAD + 1)]
     out = {
         "issued_at": datetime.now().astimezone().isoformat(timespec="minutes"),
         "days": days,
         "latest_satellite_picture": str(obs["date"].max().date()),
-        "counts": [{"day": d, **{c: sum(v["days"][n]["level"] == c for v in villages) for c in CLASSES}}
+        "counts": [{"day": d, **{s: sum(v["days"][n]["status"] == s for v in villages) for s in STATUSES[1:]}}
                    for n, d in enumerate(days)],
         "rain": {site: [{"day": str(day), "mm": mm} for day, mm in frame["rain"].iloc[-11:].items()]
                  for site, frame in conditions.items()},

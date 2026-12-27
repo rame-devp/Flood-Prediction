@@ -1,26 +1,27 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import api from "../api.js";
 import HazardMap from "./HazardMap.jsx";
-import { LEVELS, daysAhead, longDate, monthYear, percent, shortDate, worstDay } from "../forecast.js";
+import { STATUS, daysAhead, headline, longDate, monthYear, percent, shortDate, worstDay } from "../forecast.js";
 
 const ADVICE = {
-  High: [
+  expected: [
     "Pack documents, medicine, drinking water and a torch now.",
     "Move valuables, animals and vehicles to higher ground.",
     "Leave when officials tell you to, or earlier if water is rising.",
   ],
-  Medium: [
+  alert: [
     "Keep your phone charged and follow official updates.",
     "Keep children away from rivers, canals and flooded paths.",
     "Look at this forecast again this evening.",
   ],
-  Low: ["Nothing special to do. The AI does miss some floods, so if water rises near you, act at once."],
+  none: ["Nothing special to do. The AI does miss some floods, so if water rises near you, act at once."],
 };
+const LEVEL_NOTE = "Level is the size of the flood. High: a quarter of the land or more under water. Medium: 5 to 25%.";
 const FIRST_SHOWN = 8;
 
-function Mark({ level }) {
+function Mark({ status }) {
   return (
-    <span className="mr-1.5 inline-block h-3 w-3 rounded-[3px]" style={{ background: LEVELS[level].color }} aria-hidden="true" />
+    <span className="mr-1.5 inline-block h-3 w-3 rounded-[3px]" style={{ background: STATUS[status].color }} aria-hidden="true" />
   );
 }
 
@@ -53,11 +54,11 @@ function VillageRow({ place, now, onPick }) {
         {now ? (
           <span className="shrink-0 text-right">
             <span className="block text-sm font-semibold text-navy">
-              <Mark level={now.level} />
-              {now.level}
+              <Mark status={now.status} />
+              {STATUS[now.status].label}
             </span>
             <span className="block text-xs tabular-nums text-ink">
-              {percent(now.chance)} chance<span className="hidden sm:inline"> of flooding</span>
+              {percent(now.chance)} chance{now.status !== "none" && `, ${now.level} level`}
             </span>
           </span>
         ) : (
@@ -137,8 +138,9 @@ function VillageDetail({ place, village, days, picked, rain, today, onBack, onOp
             <thead>
               <tr className="text-left text-xs text-muted">
                 <th scope="col" className="py-1.5 pl-2 font-medium">Day</th>
+                <th scope="col" className="py-1.5 font-medium">Flooding</th>
                 <th scope="col" className="py-1.5 font-medium">Level</th>
-                <th scope="col" className="py-1.5 pr-2 text-right font-medium">Chance of flooding</th>
+                <th scope="col" className="py-1.5 pr-2 text-right font-medium">Chance</th>
               </tr>
             </thead>
             <tbody>
@@ -147,18 +149,20 @@ function VillageDetail({ place, village, days, picked, rain, today, onBack, onOp
                 return (
                   <tr key={d.day} className={`border-t border-white/10 ${d === picked ? "bg-white/5" : ""}`}>
                     <th scope="row" className="py-2 pl-2 text-left font-medium text-ink">
-                      {d.name} <span className="font-normal text-muted">{shortDate(d.day)}</span>
+                      {d.name} <span className="block font-normal text-muted sm:inline">{shortDate(d.day)}</span>
                     </th>
-                    <td className="py-2 font-semibold text-navy">
-                      <Mark level={at.level} />
-                      {at.level}
+                    <td className="py-2 pr-3 font-semibold text-navy">
+                      <Mark status={at.status} />
+                      {STATUS[at.status].short}
                     </td>
+                    <td className="py-2 text-ink">{at.level}</td>
                     <td className="py-2 pr-2 text-right font-semibold tabular-nums text-navy">{percent(at.chance)}</td>
                   </tr>
                 );
               })}
             </tbody>
           </table>
+          <p className="mt-2 text-xs text-muted">{LEVEL_NOTE}</p>
           <p className="mt-3 text-sm leading-6 text-ink">
             Last satellite picture, {longDate(village.last_picture)}:{" "}
             {village.last_flooded_share >= 0.005
@@ -167,11 +171,9 @@ function VillageDetail({ place, village, days, picked, rain, today, onBack, onOp
           </p>
 
           <div className="mt-5 rounded-xl bg-white/5 p-4">
-            <h4 className="font-semibold text-navy">
-              What to do at {now.level} level
-            </h4>
+            <h4 className="font-semibold text-navy">What to do</h4>
             <ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-6 text-ink">
-              {ADVICE[now.level].map((line) => (
+              {ADVICE[now.status].map((line) => (
                 <li key={line}>{line}</li>
               ))}
             </ul>
@@ -202,6 +204,8 @@ function Trust({ test, past }) {
   ];
   const ten = (share) => Math.round(share * 10);
   const overall = test.all["3_days_ahead"];
+  const region = test.region_3_days_ahead;
+  const alerts = overall.found + overall.false_alarms - overall.expected;
   const period = `${monthYear(test.from)} to ${monthYear(test.to)}`;
   const cell = "py-2 text-right tabular-nums text-navy";
   return (
@@ -209,11 +213,22 @@ function Trust({ test, past }) {
       <div className="min-w-0">
         <h3 className="text-xl font-bold text-navy">How far can you trust it?</h3>
         <p className="mt-3 max-w-[65ch] text-base leading-7 text-ink">
-          We tested the AI on every satellite picture from {period}, giving it only what was known three days before. It
-          caught about {ten(overall.found_share)} of every 10 village floods, and about{" "}
-          {ten(overall.false_alarm_share)} of every 10 warnings were false alarms. Read a warning as "get ready", not as "it
-          will happen".
+          We tested the AI on every satellite picture from {period}, giving it only what was known three days before:
         </p>
+        <ul className="mt-2 max-w-[65ch] list-disc space-y-1.5 pl-5 text-base leading-7 text-ink">
+          <li>
+            It expected flooding in 3 or more villages on {region.dates_with_3_or_more_expected} dates. On{" "}
+            {region.of_these_with_3_or_more_flooded === region.dates_with_3_or_more_expected && "all "}
+            {region.of_these_with_3_or_more_flooded} of them, 3 or more villages flooded.
+          </li>
+          <li>
+            Where it said "flooding expected", {ten(overall.expected_flooded / overall.expected)} of every 10 villages flooded.
+            Where it said "on alert", {ten((overall.found - overall.expected_flooded) / alerts)} of every 10.
+          </li>
+          <li>
+            {ten(1 - overall.found_share)} of every 10 village floods came without a warning. If water rises near you, act at once.
+          </li>
+        </ul>
         <div className="mt-5">
           <table className="w-full table-fixed text-sm">
             <caption className="sr-only">Test results of the early warning</caption>
@@ -244,8 +259,8 @@ function Trust({ test, past }) {
           </table>
         </div>
         <p className="mt-2 text-xs leading-5 text-muted">
-          Caught: share of flooded villages the AI had warned. False alarms: share of its warnings where no flood followed.
-          Simple guess: every village stays as the last satellite picture showed it.
+          Caught: share of flooded villages that were expected to flood or on alert. False alarms: share of those warnings
+          where no flood followed. Simple guess: every village stays as the last satellite picture showed it.
         </p>
       </div>
 
@@ -310,14 +325,14 @@ export default function EarlyWarning({ live, onOpenRecord }) {
 
   const picked = days.find((d) => d.day === pickedDay) || (days.length ? worstDay(days) : null);
   const index = picked?.index;
-  const levels = useMemo(
+  const outlook = useMemo(
     () => (index === undefined ? {} : Object.fromEntries(forecast.villages.map((v) => [v.gn_id, v.days[index]]))),
     [forecast, index]
   );
   const watch = useMemo(
     () =>
       (index === undefined ? [] : forecast.villages)
-        .filter((v) => v.days[index].level !== "Low")
+        .filter((v) => v.days[index].status !== "none")
         .sort((a, b) => b.days[index].chance - a.days[index].chance),
     [forecast, index]
   );
@@ -347,18 +362,11 @@ export default function EarlyWarning({ live, onOpenRecord }) {
   const made = forecast && new Date(forecast.issued_at);
   const madeDay = forecast?.issued_at.slice(0, 10);
   const total = forecast?.villages.length;
-  let title = "Which villages may flood in the next 3 days";
-  if (picked) {
-    const when = ["Today", "Tomorrow"].includes(picked.name) ? picked.name : `On ${picked.name}`;
-    title = picked.warned
-      ? `${when}, ${picked.warned} of ${total} villages may flood`
-      : `${when}, no village is expected to flood`;
-  }
 
   return (
     <section id="forecast" className="mx-auto max-w-[1280px] px-5 pt-20 sm:px-8 sm:pt-28">
       <h2 className="font-display max-w-4xl text-balance text-[2.4rem] leading-[1.05] text-navy sm:text-[3.6rem]" aria-live="polite">
-        {title}
+        {picked ? headline(picked) : "Village flood forecast for the next 3 days"}
       </h2>
 
       {!picked && <Waiting data={data} error={error} />}
@@ -367,7 +375,7 @@ export default function EarlyWarning({ live, onOpenRecord }) {
         <>
           <p className="mt-5 max-w-[68ch] text-base leading-7 text-ink">
             {areas.length > 0 &&
-              `The most warnings are in ${areas.length > 1 ? `${areas.slice(0, -1).join(", ")} and ${areas.at(-1)}` : areas[0]}. `}
+              `Most of these villages are in ${areas.length > 1 ? `${areas.slice(0, -1).join(", ")} and ${areas.at(-1)}` : areas[0]}. `}
             The AI made this forecast {madeDay === data.today ? "today" : `on ${longDate(madeDay)}`} at{" "}
             {made.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })} from the rain forecast, river flow and the
             satellite picture of {longDate(forecast.latest_satellite_picture)}. It makes a new one every 3 hours.
@@ -394,12 +402,12 @@ export default function EarlyWarning({ live, onOpenRecord }) {
                 <span className="block text-xs text-muted">{longDate(d.day)}</span>
                 <span className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm tabular-nums text-ink">
                   <span className="whitespace-nowrap">
-                    <Mark level="High" />
-                    {d.high} High
+                    <Mark status="expected" />
+                    {d.expected} expected
                   </span>
                   <span className="whitespace-nowrap">
-                    <Mark level="Medium" />
-                    {d.medium} Medium
+                    <Mark status="alert" />
+                    {d.alert} on alert
                   </span>
                 </span>
               </button>
@@ -409,7 +417,7 @@ export default function EarlyWarning({ live, onOpenRecord }) {
           <div className="mt-8 grid gap-8 lg:grid-cols-[1.15fr_1fr]">
             <div className="order-2 min-w-0 lg:order-1">
               {mapError && <p role="alert" className="mb-3 text-sm text-danger">The village map could not load. Reload the page to try again.</p>}
-              <HazardMap shapes={shapes} levels={levels} selectedId={place?.gn_id} onSelect={pick} />
+              <HazardMap shapes={shapes} outlook={outlook} selectedId={place?.gn_id} onSelect={pick} />
             </div>
 
             <div id="villages" className="order-1 min-w-0 lg:order-2">
@@ -430,7 +438,7 @@ export default function EarlyWarning({ live, onOpenRecord }) {
                 {term.length >= 2 ? (
                   <ul aria-label="Matching villages">
                     {found.map((p) => (
-                      <VillageRow key={p.gn_id} place={p} now={levels[p.gn_id]} onPick={pick} />
+                      <VillageRow key={p.gn_id} place={p} now={outlook[p.gn_id]} onPick={pick} />
                     ))}
                     {!found.length && <li className="px-3 py-2 text-sm text-muted">No village matches "{query.trim()}".</li>}
                   </ul>
@@ -449,8 +457,7 @@ export default function EarlyWarning({ live, onOpenRecord }) {
                   <>
                     <h3 className="text-lg font-bold text-navy">Villages to watch</h3>
                     <p className="text-sm text-muted">
-                      Highest chance first. High and Medium say how much land may go under water. Open a village for its next
-                      days and what to do.
+                      Highest chance first. {LEVEL_NOTE} Open a village for its next days and what to do.
                     </p>
                     <ul className={`mt-3 divide-y divide-white/10 ${showAll ? "max-h-[560px] overflow-y-auto" : ""}`}>
                       {(showAll ? watch : watch.slice(0, FIRST_SHOWN)).map((v) => (
@@ -472,7 +479,7 @@ export default function EarlyWarning({ live, onOpenRecord }) {
                   </>
                 ) : (
                   <p className="text-base leading-7 text-ink">
-                    The AI expects no flooding in the {total} villages it can judge. It does miss some floods, so if water rises
+                    No flooding expected in the {total} villages the AI can judge. It does miss some floods, so if water rises
                     near you, act at once.
                   </p>
                 )}

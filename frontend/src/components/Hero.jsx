@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import api from "../api";
-import { daysAhead, worstDay } from "../forecast.js";
+import { daysAhead, headline, worstDay } from "../forecast.js";
 
 /**
  * Storm gate hero.
@@ -241,13 +241,11 @@ export default function Hero({ config, live: forecast }) {
           <p className="animate-fade-up delay-700 mt-6 max-w-xl text-base leading-7 text-white/80 sm:text-lg">
             FloodGuard is an AI flood early-warning prototype for Ampara, Batticaloa and
             Trincomalee. It reads the rain forecast, river flow and the newest satellite
-            picture, then says which villages may flood today and in the next three days.
+            picture, then names the villages where flooding is expected, today and in the next three days.
           </p>
           {worst && (
             <p className="mt-6 text-lg font-semibold text-white sm:text-xl">
-              {worst.warned
-                ? `${worst.name}: ${worst.warned} villages may flood, ${worst.high} of them at High level.`
-                : "No village is expected to flood in the next 3 days."}
+              {worst.expected || worst.alert ? headline(worst) : "No flooding expected today or in the next 3 days"}.
             </p>
           )}
           <div className="animate-fade-up delay-1000 mt-9 flex flex-wrap gap-3">

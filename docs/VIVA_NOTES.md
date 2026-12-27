@@ -6,27 +6,27 @@ For the whole team, in plain English. The test scores are also on the website's
 ## Say this first (40 seconds)
 
 > FloodGuard is an AI early-warning prototype for floods in Ampara, Batticaloa and
-> Trincomalee. For each village it says how likely flooding is today and in the next
-> three days.
+> Trincomalee. It names the villages where flooding is expected today and in the next three
+> days, with the chance for each one.
 >
 > It learned from 12 years of satellite radar pictures that show where water covered the
 > land. We added rain, river flow and 35 facts about each place, such as height, soil and
 > distance to a river.
 >
-> Two models work together: one machine learning, one deep learning. We tested them on
-> years they had never seen. Three days ahead, the system warned about half of the villages
-> that really flooded. In this December's floods it was about three quarters. More than half
-> of its warnings are false alarms, so the site shows the chance next to every warning.
+> Two kinds of AI work together: machine learning and deep learning. We tested them on years
+> they had never seen, three days ahead. On 47 dates the system expected flooding in 3 or more
+> villages, and on all 47 of them that happened. For a single village, "flooding expected" came
+> true 71% of the time.
 
 ## Show this (5 minutes)
 
 | | Do this | Say this |
 |---|---|---|
 | 1 | Double-click `start.bat` | "This one file starts everything. Nobody has to load data by hand." |
-| 2 | Point at the first screen | "This line is the answer: the day with the most warnings, and how many villages." |
-| 3 | Click **See the 3-day forecast**, then another day | "Red is High, yellow is Medium. The map and the list change with the day." |
-| 4 | Click a village in the list | "Four days for one village: the level, the chance, the last satellite picture, the rain, and what to do." |
-| 5 | Scroll to **How far can you trust it?** | "We show our own mistakes: how many floods we caught and how many warnings were wrong." |
+| 2 | Point at the first screen | "This line is the answer: the worst day, and in how many villages flooding is expected." |
+| 3 | Click **See the 3-day forecast**, then another day | "Red: flooding expected, a chance of 50% or more. Yellow: on alert, 25 to 50%. The map and the list change with the day." |
+| 4 | Click a village in the list | "Four days for one village: is flooding expected, how big, the chance, the last satellite picture, the rain, and what to do." |
+| 5 | Scroll to **How far can you trust it?** | "We publish our own test: how often our words came true, how many floods we caught and how many warnings were wrong." |
 | 6 | Open **How it works** | "These are all the models we compared, and what the forecast depends on." |
 
 ## What happens when you double-click start.bat
@@ -48,21 +48,27 @@ For each village and day, both models get the same facts:
 
 - the 30 days of rain before that day; days that have not happened yet use the rain forecast
 - river flow near the village, and in the Mahaweli river upstream at Manampitiya
-- what the last satellite picture showed, and how often the village flooded before
+- what the last satellite pictures showed: in the village, its ten nearest neighbours, its DS division
+  and the whole region
+- how often the village flooded before
 - 35 facts about the land: height, slope, soil, trees, buildings, distance to rivers and more
 - the time of year
 
 | | Machine learning: LightGBM | Deep learning: two-branch network |
 |---|---|---|
-| How it works | Many small decision trees; each one corrects the mistakes of those before it | One branch (Bi-LSTM) reads the 30 days in order. The other reads the facts about the place. Then they join |
-| Reads the weather as | Totals over 1, 3, 7 and 30 days | A day-by-day story |
+| How it works | Many small decision trees; each one corrects the mistakes of those before it | One branch (Bi-LSTM) reads the 30 days in order. The other reads the facts about the place. Then they join. We train three copies and average them |
+| Reads the weather as | Totals over 1 to 30 days, the wettest day, and how wet the ground still is | A day-by-day story |
 
-**The hybrid** is the average of the two answers. It gives two things:
+**The hybrid** is the average of the two answers: the **chance** that at least 5% of the village's
+land goes under water. The words on the site have a fixed meaning:
 
-- **Level** = how much of the village may go under water. Low: under 5%. Medium: 5 to 25%. High: 25% or more.
-- **Chance** = how likely it is that at least 5% goes under water.
+| Chance | The site says | What happened in the test, 3 days ahead |
+|---|---|---|
+| 50% or more | Flooding expected | 71% flooded |
+| 25 to 50% | On alert | 44% flooded |
+| under 25% | No flooding expected | 1.3% flooded |
 
-So a village can be Medium with a 72% chance: flooding is likely, but probably not on a quarter of its land.
+The **level** is the size of the flood: Medium is 5 to 25% of the village's land, High is 25% or more.
 
 ## Numbers to remember
 
@@ -70,9 +76,11 @@ So a village can be Medium with a 72% chance: flooding is likely, but probably n
 |---|---|
 | Villages with a forecast | 764 of 1,101 |
 | Satellite record | January 2015 to December 2026 |
-| Examples (one village on one date) | 161,718 to learn from (up to 2021), 54,637 to choose the model (2022–2023), 103,926 to test (2024 onward) |
-| 3 days ahead: floods caught | 49%. In December 2026: 76% |
-| 3 days ahead: warnings that were false alarms | 57%. In December 2026: 59% |
+| Examples (one village on one date) | 401,632 in all. 193,688 to make our choices (2019–2023), 103,926 to test (2024 onward) |
+| 3 days ahead: dates when it expected flooding in 3 or more villages | 47. On all 47, 3 or more flooded. Over all 160 dates it was 101, so this is not luck |
+| 3 days ahead: "flooding expected" came true | 71% of the villages. In December 2026: 52% |
+| 3 days ahead: floods caught (expected or on alert) | 46%. In December 2026: 76% |
+| 3 days ahead: warnings that were false alarms | 47%. In December 2026: 62% |
 | Simple guess (nothing changes after the last picture) | caught 39%, false alarms 64% |
 
 **Do not say "96% accuracy".** It is true, but it means nothing: 97.5% of the test cases are dry,
@@ -97,15 +105,14 @@ satellite really saw, and we publish our error rates.
 **How is it different from Google Flood Hub or the Irrigation Department?**
 [Flood Hub](https://support.google.com/flood-hub?hl=en) covers Sri Lanka too. It forecasts river
 levels at points on rivers, up to 7 days ahead, and it is far bigger than our work. The Irrigation
-Department's bulletins follow its river gauges. Ours answers a smaller question: which villages may
-have water on the land, and how likely is it?
+Department's bulletins follow its river gauges. Ours answers a smaller question: in which villages is
+water expected on the land, and with what chance?
 
-**The study you build on (Kurugama 2024) got F1 0.907. Why is yours 0.52?**
+**The study you build on (Kurugama 2024) got F1 0.907. Why is yours 0.57?**
 They asked: is this place flood-prone, yes or no? We ask: which villages flood on this date, at
 three levels? Only about 2 in 100 of our cases are floods, and F1 drops when the event is rare, so
 the two numbers cannot be compared directly. AUC suffers less from that: theirs is 0.970, ours is
-0.950. Their Kappa also fell from 0.813 to 0.460 outside their region. Ours stayed about the same
-in divisions it had never seen (0.382 and 0.376).
+0.960.
 
 ### About the data
 
@@ -124,6 +131,27 @@ show "No AI forecast" instead of guessing.
 
 ### About the AI
 
+**Can you say for sure that a village will flood?**
+No forecast can, not even the weather service's. So our words have a fixed meaning, and we tested how
+often each one came true (table above). The [UK flood service](https://check-for-flooding.service.gov.uk/what-to-do-in-a-flood)
+works the same way: a flood warning means "flooding is expected", a flood alert means "flooding is possible".
+
+**Show us a forecast that went wrong.**
+22 December 2026. Three days before, the AI expected flooding in 72 villages, and 20 of them flooded. The
+reason was the rain: the weather forecast promised about 100 mm at Kalmunai and Batticaloa for 19 to 21
+December, and only about 30 mm fell. When we give the same AI the rain that really fell, it expects 14
+villages, and 13 of them flooded. This is also why the site makes a new forecast every 3 hours: one day
+ahead it was down to 23 villages, and 15 flooded.
+
+**How did you make it more accurate?**
+We looked at where it was wrong and tried each idea on 2019–2023, always on years the model had not
+learned from. Three things helped. It now sees more of what the satellite saw: the village's last
+pictures, its neighbours, its DS division and the region. It reads the rain over more periods. And we use
+smaller, more careful trees, and three networks averaged instead of one. On 2024–2026, three days ahead,
+false alarms fell from 57% to 47% of the warnings. Giving as many warnings as before, it would catch 54% of
+the floods instead of 49%. On the site it warns less often, so it catches 46%. What did not help: rain for 89
+smaller areas, matching similar weather in the past, and a rule that more rain can never lower the chance.
+
 **Is it AI, or rules you wrote?**
 Trained models. Nobody wrote a rule like "over 100 mm means High". An early version of the site had
 a hand-made risk score, and we removed it.
@@ -133,32 +161,37 @@ A network that reads a list of days in order and remembers what matters. "Bi" me
 days forwards and backwards. It never sees the day it is predicting.
 
 **Is deep learning really needed?**
-It helps a little. On the test years LightGBM alone scores 0.291 (CSI, the overlap between warnings
-and floods), the deep network 0.266, and the two together 0.297. We picked the average on 2022–2023,
-and it was also the best of the nine models on 2024–2026.
+Only a little, and we say so. On the years we chose on (2019–2023) the two together score 0.426 and
+LightGBM alone 0.417 (PR-AUC: how well flooded villages come out above dry ones). On the test years
+they are level: 0.501 and 0.506. A gap that small can be luck. The network alone scores 0.455. We keep it
+because it reads the rain day by day, the "temporal" half of our title, and the two together are as good as
+the best single model in both periods.
 
 **The proposal says a stacking model. Where is it?**
-We built that too: LightGBM and Bi-LSTM joined by Logistic Regression. It scored lower (0.261), so we
-kept the average. The proposal allows "an equivalent fusion layer".
+We built that too: LightGBM and Bi-LSTM joined by Logistic Regression. It scored lower (PR-AUC
+0.426 against 0.501), so we kept the average. The proposal allows "an equivalent fusion layer".
 
 **How do you know the test is fair?**
-The models learned from years up to 2021 and were tested on 2024 to 2026. For each past day we used
-only the satellite pictures from before it, and the rain forecast that was really published then. One
-fifth of the DS divisions was never used for learning; scores there are about the same.
+Each year was predicted by models that had learned only from the years before it. For each past day we
+used only the satellite pictures from before it, and the rain forecast that was really published then.
+We made all our choices on 2019–2023 and then tested on 2024–2026. The models on the site have
+learned from every picture up to 22 December 2026.
 
 **Why so many false alarms?**
-Floods are rare: about 2 in 100 cases. The simple guess does worse, with 64% false alarms. We also only
-know the truth when the satellite passes, so a flood that came and drained between two passes counts
-as a false alarm.
+Floods are rare: about 2 in 100 cases. 54% of our false alarms were near misses: a village
+within 5 km was flooded that day. The simple guess does worse, with 64% false alarms. We also only know
+the truth when the satellite passes, so a flood that came and drained between two passes counts as a
+false alarm.
 
 **Can we trust the chance?**
-We checked it on 2026. When it said about 75%, a flood followed 82% of the time. When it said 35%, it
-was 34%. When it said 14%, it was 11%.
+We checked it on 2024–2026, three days ahead. When it said about 78%, a flood followed 86% of the
+time. When it said 59%, it was 65%. When it said 36%, it was 44%. So its chances are a little too low, not too high.
 
 **What matters most to the forecast?**
-The weather of the last 30 days, then what the last satellite picture showed, then how often the
-village flooded before. Among the land facts: how much land drains into the place, tree cover and
-cropland.
+We mix up one kind of input at a time and measure how much skill is lost (on 2026). Most important is
+what the last satellite pictures showed of the village itself. Then the rain of the last 30 days, then the
+land, then how often the village flooded before. River flow and the time of year add little. The
+neighbours' pictures helped on 2019–2023, but not in 2026.
 
 **Why not ask ChatGPT or Gemini?**
 They were not trained on our villages' flood record, and we could not measure how often they are
@@ -174,7 +207,7 @@ found it, compared each picture with the village's typical one instead, and gain
 examples.
 
 **What can it not do?**
-It gives no water depth. It misses about half of the floods. It cannot see towns and forest. Rain
+It gives no water depth. Three days ahead it misses 54% of the floods. It cannot see towns and forest. Rain
 comes from the nearest of six towns, so a small local storm can be missed.
 
 **Would you let people depend on it?**
@@ -202,11 +235,11 @@ Each member: prepare two true sentences about your own part, and one thing you c
 | Objective | Status |
 |---|---|
 | Flood, rain, river and map data for the three districts | Done. River gauges were not available, so river flow is modelled (GloFAS) |
-| Place and time features | Done. 35 land factors; rain over 1, 3, 7 and 30 days; 30-day sequences |
+| Place and time features | Done. 35 land factors; rain totals over 1 to 30 days; 30-day sequences; what the satellite saw last in the village, its neighbours and the region |
 | Machine-learning baselines | Done. Logistic Regression, Random Forest, LightGBM, XGBoost, and an ANN |
 | LSTM / Bi-LSTM forecasts, 1–3 days | Done. River flow NSE 0.91 / 0.79 / 0.69. Rain was no better than the seasonal average, so the live system uses the weather service's rain forecast |
-| Hybrid, compared with the single models | Done. Best of the nine models on 2024–2026 |
-| Severity thresholds and rare classes | Done. Low / Medium / High with class weights |
+| Hybrid, compared with the single models | Done. Best of the nine models on 2019–2023; level with LightGBM alone on 2024–2026 |
+| Severity thresholds and rare classes | Done. Low / Medium / High. Floods are rare, so they count more while the networks learn |
 | Tests on unseen places and years | Done. A whole unseen district is harder: macro-F1 falls from 0.67 to 0.53–0.59 |
 | SHAP and partial dependence | SHAP done. **Partial-dependence plots and the VIF check (FR-06) are not done yet** |
 

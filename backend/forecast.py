@@ -46,7 +46,9 @@ def start() -> None:
 def latest() -> dict | None:
     """The newest saved forecast, or None before the first one is ready."""
     saved = sorted(LIVE.glob("forecast_*.json"))
-    return json.loads(saved[-1].read_text(encoding="utf-8")) if saved else None
+    found = json.loads(saved[-1].read_text(encoding="utf-8")) if saved else None
+    # files made before 27 December 2026 do not count "expected" villages; the site would read that as "no flooding"
+    return found if found and "expected" in found["counts"][0] else None
 
 
 def _metrics() -> dict:
@@ -61,8 +63,8 @@ def test_scores() -> dict:
 def test_details() -> dict:
     """Everything the methodology page says about the early-warning model."""
     m = _metrics()
-    keep = ("f1_macro", "csi_flood", "flood_pr_auc", "auc_ovr_macro")
+    keep = ("flood_pr_auc", "csi_flood", "auc_ovr_macro", "f1_macro")
     return {"rows": m["rows"], "test": m["forecast_test"],
-            "models": [{"model": name, "chosen_on_csi": r["validation_2022_2023"]["csi_flood"],
+            "models": [{"model": name, "chosen_on": r["chosen_on_2019_2023"]["flood_pr_auc"],
                         **{k: r["test_2024_on"][k] for k in keep}} for name, r in m["results"].items()],
-            "importance": [{"input": k, "f1_lost": v} for k, v in m["hybrid_permutation_importance"].items()][:10]}
+            "importance": [{"input": k, "skill_lost": v} for k, v in m["hybrid_permutation_importance"].items()]}

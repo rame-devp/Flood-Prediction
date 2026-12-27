@@ -65,15 +65,17 @@ def classification_metrics(
     probabilities: np.ndarray,
     class_names: Sequence[str],
     flood_classes: Sequence[int] = (1, 2),
+    y_pred: np.ndarray | None = None,
 ) -> dict[str, Any]:
     """Full Table 8 classification metrics for a multi-class severity model.
 
     ``flood_classes`` are the class indices counted as a flood "hit" for CSI
-    (Medium and High by default).
+    (Medium and High by default). ``y_pred`` is the class each row was given,
+    when that is not simply the likeliest one.
     """
     y_true = np.asarray(y_true, dtype=int)
     probabilities = np.asarray(probabilities, dtype=float)
-    y_pred = probabilities.argmax(axis=1)
+    y_pred = probabilities.argmax(axis=1) if y_pred is None else y_pred
     labels = list(range(len(class_names)))
     present = np.unique(y_true)
     try:

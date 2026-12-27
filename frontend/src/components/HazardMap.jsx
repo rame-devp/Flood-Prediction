@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { LEVELS, percent } from "../forecast.js";
+import { STATUS, percent } from "../forecast.js";
 
 const MODES = {
   forecast: { label: "AI forecast" },
   flooded_share: { label: "Past floods", legend: "Share of the land seen flooded by satellite since 2015" },
   p_flood: { label: "Flood-prone land", legend: "Average flood probability of the land, from the severity model" },
 };
-// One blue, dark to light, for the two "how much" layers. Level colours stay reserved for the forecast.
+// One blue, dark to light, for the two "how much" layers. Warning colours stay reserved for the forecast.
 const WATER = [
   [0.5, "#deeefb", "50% or more"],
   [0.25, "#a6caeb", "25 to 50%"],
@@ -18,27 +18,28 @@ const WATER = [
 ];
 const NO_FORECAST = "#7d93a6";
 
-function styleOf(p, { mode, levels, selectedId }) {
+function styleOf(p, { mode, outlook, selectedId }) {
   const chosen = p.gn_id === selectedId;
   const line = (color, weight) => (chosen ? { color: "#ffffff", weight: 3 } : { color, weight });
   if (mode === "forecast") {
-    const level = levels[p.gn_id]?.level;
-    if (!level) return { ...line(NO_FORECAST, 0.6), fillOpacity: 0 };
-    const fill = { fillColor: LEVELS[level].color, fillOpacity: level === "Low" ? 0.5 : 0.8 };
-    // a thick outline in its own colour keeps small High villages visible on the whole-region view
-    return level === "High" ? { ...line(LEVELS.High.color, 1.8), ...fill } : { ...line("#0a0b10", 0.5), ...fill };
+    const status = outlook[p.gn_id]?.status;
+    if (!status) return { ...line(NO_FORECAST, 0.6), fillOpacity: 0 };
+    const { color } = STATUS[status];
+    const fill = { fillColor: color, fillOpacity: status === "none" ? 0.5 : 0.8 };
+    // a thick outline in its own colour keeps small villages visible on the whole-region view
+    return status === "expected" ? { ...line(color, 1.8), ...fill } : { ...line("#0a0b10", 0.5), ...fill };
   }
   const value = p[mode];
   if (value == null) return { ...line(NO_FORECAST, 0.6), fillOpacity: 0 };
   return { ...line("#0a0b10", 0.5), fillColor: WATER.find(([min]) => value >= min)[1], fillOpacity: 0.75 };
 }
 
-function hint(p, { mode, levels }) {
+function hint(p, { mode, outlook }) {
   const node = document.createElement("span"); // text node, so names are never read as HTML
-  const at = levels[p.gn_id];
+  const at = outlook[p.gn_id];
   let text = "no AI forecast";
   if (mode !== "forecast") text = p[mode] == null ? "no data" : percent(p[mode]);
-  else if (at) text = `${at.level}, ${percent(at.chance)} chance of flooding`;
+  else if (at) text = `${STATUS[at.status].label}, ${percent(at.chance)} chance`;
   node.textContent = `${p.name || "Unnamed village"}: ${text}`;
   return node;
 }
@@ -58,10 +59,10 @@ function Swatch({ color, outline, children }) {
 
 /**
  * Every GN division on one map: the AI forecast for the chosen day, or the two layers from the
- * satellite record. `levels` maps gn_id to {level, chance}. The shapes come from this laptop, so
+ * satellite record. `outlook` maps gn_id to {status, level, chance}. The shapes come from this laptop, so
  * they still show when the street map cannot load.
  */
-export default function HazardMap({ shapes, levels, selectedId, onSelect }) {
+export default function HazardMap({ shapes, outlook, selectedId, onSelect }) {
   const boxRef = useRef(null);
   const mapRef = useRef(null);
   const layerRef = useRef(null);
@@ -69,7 +70,7 @@ export default function HazardMap({ shapes, levels, selectedId, onSelect }) {
   const [mode, setMode] = useState("forecast");
   const [tilesOk, setTilesOk] = useState(true);
   const view = useRef({});
-  view.current = { mode, levels, selectedId, onSelect };
+  view.current = { mode, outlook, selectedId, onSelect };
 
   useEffect(() => {
     const map = L.map(boxRef.current, {
@@ -117,9 +118,9 @@ export default function HazardMap({ shapes, levels, selectedId, onSelect }) {
     layerRef.current?.eachLayer((shape) => {
       const p = shape.feature.properties;
       shape.setStyle(styleOf(p, view.current));
-      if (mode === "forecast" && levels[p.gn_id]?.level === "High") shape.bringToFront();
+      if (mode === "forecast" && outlook[p.gn_id]?.status === "expected") shape.bringToFront();
     });
-  }, [shapes, mode, levels, selectedId]);
+  }, [shapes, mode, outlook, selectedId]);
 
   // Go to the chosen village, and back to the whole region when it is closed.
   useEffect(() => {
@@ -161,10 +162,10 @@ export default function HazardMap({ shapes, levels, selectedId, onSelect }) {
       <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-xs text-ink">
         {mode === "forecast" ? (
           <>
-            {Object.entries(LEVELS).map(([level, { color, meaning }]) => (
-              <Swatch key={level} color={color}>
+            {Object.values(STATUS).map(({ color, label, meaning }) => (
+              <Swatch key={label} color={color}>
                 <span>
-                  <b className="text-navy">{level}</b>: {meaning}
+                  <b className="text-navy">{label}</b>: {meaning}
                 </span>
               </Swatch>
             ))}
@@ -184,7 +185,7 @@ export default function HazardMap({ shapes, levels, selectedId, onSelect }) {
       </ul>
       {!tilesOk && (
         <p role="status" className="mt-2 text-xs text-warn">
-          The street map needs internet. The villages and their levels still work without it.
+          The street map needs internet. The villages and their forecast still work without it.
         </p>
       )}
     </div>

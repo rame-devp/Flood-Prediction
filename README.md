@@ -1,7 +1,7 @@
 # FloodGuard: AI flood early warning for Eastern Sri Lanka
 
-FloodGuard says which villages in Ampara, Batticaloa and Trincomalee may flood today and in
-the next three days, and how likely it is. It is a research prototype by team InnovateNexus
+FloodGuard names the villages of Ampara, Batticaloa and Trincomalee where flooding is expected
+today and in the next three days, with the chance. It is a research prototype by team InnovateNexus
 (HDIT), registered as *AI-Based Flood Hazard Detection and Severity Classification in Eastern
 Sri Lanka: A Hybrid Spatial–Temporal Machine Learning and Deep Learning Framework*.
 
@@ -10,7 +10,7 @@ Sri Lanka: A Hybrid Spatial–Temporal Machine Learning and Deep Learning Framew
 > real weather; none of it is synthetic. Using this in a real emergency would first need testing
 > with, and approval from, the authorities (proposal Section 12.7).
 
-![The 3-day forecast on 25 December 2026](docs/screenshots/forecast.jpg)
+![The 3-day forecast on 27 December 2026](docs/screenshots/forecast.jpg)
 
 ## At a glance
 
@@ -20,7 +20,7 @@ Sri Lanka: A Hybrid Spatial–Temporal Machine Learning and Deep Learning Framew
 | **Runs by itself** | One double-click. New satellite pictures, rain, river flow and forecasts load every 3 hours |
 | **AI model** | A hybrid: machine learning (LightGBM) averaged with deep learning (Bi-LSTM for the weather, dense layers for the land) |
 | **Learned from** | 12 years of satellite flood pictures (to 22 December 2026), daily rain and river flow, 35 land factors |
-| **How good** | 3 days ahead it warned about 49% of flooded villages, and 57% of its warnings were false alarms. In December 2026: 76% and 59% |
+| **How good** | 3 days ahead it warned 46% of flooded villages; 47% of its warnings were false alarms. In December 2026: 76% and 62% |
 | **New to the project?** | [Team guide](docs/TEAM_GUIDE.md) (English and Tamil) and [viva notes](docs/VIVA_NOTES.md) |
 
 ## Run it (Windows)
@@ -47,40 +47,50 @@ To run it by hand instead, in PowerShell from the project folder:
 2. `scripts/satellite_update.py` adds new Sentinel-1 flood pictures from Copernicus.
 3. The last 30 days of rain and river flow, and the rain forecast, come from Open-Meteo.
 4. Both models look at every village and day (`core/hybrid.py`); their answers are averaged.
-5. The result is a **level** (Low under 5% of the village's land under water, Medium 5–25%,
-   High 25% or more) and a **chance** that at least 5% goes under water.
+5. The result is the **chance** that at least 5% of the village's land goes under water. From 50%
+   the site says **flooding expected**, from 25% **on alert**, below that **no flooding expected**.
+   The **level** is the size of the flood: Medium 5–25% of the land, High 25% or more.
 6. When the next satellite picture arrives, earlier forecasts are checked against it, and the
    score is shown on the site.
 
-![One village: level, chance, advice and rain](docs/screenshots/village.jpg)
+![One village: is flooding expected, the level, the chance and what to do](docs/screenshots/village.jpg)
 
 ## How good is it?
 
-Tested on every satellite picture from 31 January 2024 to 22 December 2026. The models had
-learned only from years up to 2021, and each test forecast used only what was known on the day
-it would have been made, including the rain forecast published then.
+Tested on every satellite picture from 31 January 2024 to 22 December 2026. Each year was
+predicted by models that had learned only from the years before it, and each forecast used only
+what was known on the day it would have been made, including the rain forecast published then.
+
+Three days ahead:
+
+- It expected flooding in 3 or more villages on 47 dates. On all 47 of them, 3 or more villages
+  flooded (over all 160 dates it was 101).
+- **Flooding expected** came true for 71% of the villages, **on alert** for 44%.
+- 54% of its false alarms were near misses: a village within 5 km was flooded that day.
+- It is only as good as the rain forecast. For 22 December 2026 it expected 72 flooded villages and
+  20 of them flooded: the rain forecast had promised about 100 mm, and about 30 mm fell.
 
 | Forecast made | Flooded villages caught | Warnings that were false alarms | December 2026: caught | December 2026: false alarms |
 |---|---|---|---|---|
-| 1 day ahead | 53% | 58% | 74% | 47% |
-| 2 days ahead | 52% | 56% | 79% | 52% |
-| 3 days ahead | 49% | 57% | 76% | 59% |
+| 1 day ahead | 52% | 47% | 84% | 56% |
+| 2 days ahead | 48% | 46% | 83% | 56% |
+| 3 days ahead | 46% | 47% | 76% | 62% |
 | Simple guess: nothing changes after the last picture | 39% | 64% | 50% | 57% |
 
 The models compared on the same days (2024–2026), using the weather that really happened:
 
-| Model | Macro-F1 | CSI (flood) | AUC |
-|---|---|---|---|
-| **Hybrid: LightGBM + two-branch network** | **0.519** | **0.297** | **0.950** |
-| LightGBM | 0.514 | 0.291 | 0.949 |
-| Two-branch deep network | 0.508 | 0.266 | 0.941 |
-| Stacked LightGBM + Bi-LSTM (the proposal's design) | 0.481 | 0.261 | 0.944 |
-| Bi-LSTM on weather alone | 0.382 | 0.089 | 0.787 |
-| Simple guess | 0.481 | 0.220 | 0.636 |
+| Model | PR-AUC | CSI (flood) | AUC | Macro-F1 |
+|---|---|---|---|---|
+| **Hybrid: LightGBM + two-branch network** (used on the site) | 0.501 | 0.335 | 0.960 | 0.567 |
+| LightGBM | 0.506 | 0.324 | 0.962 | 0.561 |
+| Two-branch deep network | 0.455 | 0.308 | 0.952 | 0.536 |
+| Stacked LightGBM + Bi-LSTM (the proposal's design) | 0.426 | 0.287 | 0.945 | 0.513 |
+| Bi-LSTM on weather alone | 0.101 | 0.000 | 0.805 | 0.329 |
+| Simple guess | 0.146 | 0.220 | 0.636 | 0.481 |
 
-The hybrid was chosen on 2022–2023, not on these years. In DS divisions it never learned from it
-scores 0.510 / 0.322 / 0.943. Accuracy is left out on purpose: 97.5% of the cases are dry, so a
-model that always says "no flood" would score 97.5%. All nine models:
+The hybrid was chosen on 2019–2023, where it scored best. On these years LightGBM alone is just as
+good: gaps of about 0.02 or less can be luck. Accuracy is left out on purpose: 97.5% of
+the cases are dry, so a model that always says "no flood" would score 97.5%. All nine models:
 `experiments/real_hybrid/model_comparison.csv`, or the site's **How it works** page.
 
 ## Who did what
@@ -164,7 +174,7 @@ Full numbers: `experiments/*/metrics.json`.
 
 ## Limitations
 
-- It misses about half of the floods, and more than half of its warnings are false alarms.
+- Three days ahead it misses 54% of the village floods, and 47% of its warnings are false alarms.
 - The radar sees a village only every 5–12 days, and not under dense vegetation or in towns, so 337
   of the 1,101 GN divisions get no forecast.
 - It says how much land may be under water, not how deep.

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import api from "../api.js";
 import Footer from "../components/Footer.jsx";
-import { LEVELS, percent } from "../forecast.js";
+import { LEVELS, fullDate, percent } from "../forecast.js";
 
 const fmt = (v, digits = 3) => (v === null || v === undefined ? "—" : Number(v).toFixed(digits));
 
@@ -59,7 +59,7 @@ function BarChart({ data, caption, unit = "", digits = 0 }) {
             <span className="h-4 flex-1 overflow-hidden rounded-full bg-panel">
               <span
                 className="block h-full rounded-full"
-                style={{ width: `${(item.value / max) * 100}%`, background: item.color || "#c9a7e8" }}
+                style={{ width: `${(Math.max(item.value, 0) / max) * 100}%`, background: item.color || "#c9a7e8" }}
               />
             </span>
             <span className="w-20 shrink-0 font-semibold text-navy">
@@ -86,22 +86,6 @@ const IMAGE_DESCRIPTIONS = {
   "shap_importance.png": "SHAP importance of each real factor for the LightGBM severity model.",
 };
 
-const INPUT_NAMES = {
-  "weather sequence (rain, river)": "Rain and rivers, last 30 days",
-  last_share: "Village in the last satellite picture",
-  ds_last_share: "DS division in the last satellite picture",
-  past_flood_rate: "How often the village flooded before",
-  last_age_days: "Age of the last satellite picture",
-  season_sin: "Time of year (sine)",
-  season_cos: "Time of year (cosine)",
-  flow_accumulation_km2: "Land that drains through the village",
-  twi: "Wetness index of the terrain (TWI)",
-  ndvi: "Greenness of the plants (NDVI)",
-  aspect_sin: "Direction the land faces (east to west)",
-  tree_pct: "Tree cover",
-  cropland_pct: "Cropland",
-  built_up_pct: "Built-up area",
-};
 const HYBRID = "Hybrid: LightGBM + two-branch network";
 
 /** How the live forecast works and how it did on dates it had never seen. */
@@ -117,12 +101,16 @@ function EarlyWarningResults({ data }) {
         <p>
           For each village and day, two AI models look at the same facts and their answers are averaged. The deep-learning
           half is a network with two branches: a Bi-LSTM reads the last 30 days of rain and river flow, and dense layers read
-          35 land factors and what the satellite saw last. The machine-learning half is LightGBM. The answer is a level: Low
-          (under 5% of the village's visible land under water), Medium (5 to 25%) or High (25% or more).
+          35 land factors and what the satellite saw last in the village, its neighbours and the whole region. The
+          machine-learning half is LightGBM. The answer is a chance of flooding (5% or more of the village's visible land under
+          water). From 50% the site says "flooding expected", from 25% "on alert". The level is the size of the flood: Medium
+          is 5 to 25% of the land, High is 25% or more.
         </p>
         <p>
-          It learned from {count(rows["train (<=2021)"])} village-dates up to 2021. We chose the average because it did best on
-          2022 and 2023, then tested it on {count(rows["test (2024 on)"])} village-dates from 2024 on that it had never seen.
+          In the test, every year was predicted by models that had learned only from the years before it. We made every
+          choice on 2019 to 2023 ({count(rows.chosen_on_2019_2023)} village-dates) and then tested on 2024 onward (
+          {count(rows.test_2024_on)} village-dates). The models running on this site have learned from all{" "}
+          {count(rows.all)}, up to {fullDate(test.to)}.
         </p>
       </div>
 
@@ -132,9 +120,9 @@ function EarlyWarningResults({ data }) {
           <thead>
             <tr className="border-b border-map-border text-xs text-muted">
               <th scope="col" className="py-2 text-left font-medium">Model</th>
-              <th scope="col" className={head}>CSI 2022–23 (to choose)</th>
-              <th scope="col" className={head}>CSI 2024 on</th>
-              <th scope="col" className={head}>PR-AUC</th>
+              <th scope="col" className={head}>PR-AUC 2019–23 (to choose)</th>
+              <th scope="col" className={head}>PR-AUC 2024 on</th>
+              <th scope="col" className={head}>CSI</th>
               <th scope="col" className={head}>AUC</th>
               <th scope="col" className={head}>Macro-F1</th>
             </tr>
@@ -146,7 +134,7 @@ function EarlyWarningResults({ data }) {
                   {m.model}
                   {m.model === HYBRID && <span className="ml-2 text-xs font-semibold text-lilac">used on the site</span>}
                 </th>
-                {[m.chosen_on_csi, m.csi_flood, m.flood_pr_auc, m.auc_ovr_macro, m.f1_macro].map((v, i) => (
+                {[m.chosen_on, m.flood_pr_auc, m.csi_flood, m.auc_ovr_macro, m.f1_macro].map((v, i) => (
                   <td key={i} className={cell}>{fmt(v)}</td>
                 ))}
               </tr>
@@ -155,8 +143,9 @@ function EarlyWarningResults({ data }) {
         </table>
       </div>
       <p className="mt-2 max-w-[75ch] text-xs leading-5 text-muted">
-        CSI = floods caught ÷ (caught + missed + false alarms). Higher is better everywhere. The stacked model was fitted on
-        2022–23, so its first number is flattering.
+        PR-AUC says how well a model puts flooded villages above dry ones; pure guessing scores about 0.02. CSI = floods
+        caught ÷ (caught + missed + false alarms), with a warning from a 25% chance. Higher is better everywhere. A gap of
+        about 0.02 or less between two models can be luck.
       </p>
 
       <div className="mt-8 grid gap-8 lg:grid-cols-2">
@@ -190,7 +179,7 @@ function EarlyWarningResults({ data }) {
 
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <caption className="pb-2 text-left font-bold text-navy">Is the chance honest? Checked on 2026, 3 days ahead</caption>
+            <caption className="pb-2 text-left font-bold text-navy">Is the chance honest? 3 days ahead, 2024 on</caption>
             <thead>
               <tr className="border-b border-map-border text-xs text-muted">
                 <th scope="col" className="py-2 text-left font-medium">The AI said</th>
@@ -199,7 +188,7 @@ function EarlyWarningResults({ data }) {
               </tr>
             </thead>
             <tbody>
-              {test.chance_check_2026_3_days_ahead.map((b) => (
+              {test.chance_check_3_days_ahead.map((b) => (
                 <tr key={b.band} className="border-b border-panel">
                   <th scope="row" className="py-2 text-left font-medium tabular-nums text-ink">{percent(b.said)}</th>
                   <td className={cell}>{percent(b.happened)}</td>
@@ -208,7 +197,10 @@ function EarlyWarningResults({ data }) {
               ))}
             </tbody>
           </table>
-          <p className="mt-2 text-xs leading-5 text-muted">The chances were set on the forecasts of 2024 and 2025 only.</p>
+          <p className="mt-2 text-xs leading-5 text-muted">
+            The two columns should be close. Where more flooded than the AI said, its chance was too low. Nothing was adjusted
+            on these years.
+          </p>
         </div>
 
         <div className="overflow-x-auto">
@@ -237,15 +229,15 @@ function EarlyWarningResults({ data }) {
             </tbody>
           </table>
           <p className="mt-2 text-xs leading-5 text-muted">
-            High is a guess at size, not certainty. The chance beside it says how sure the AI is that there will be a flood.
+            The level is the size of the flood if it comes. The chance beside it says how sure the AI is that it comes.
           </p>
         </div>
 
         <div>
           <h3 className="mb-3 text-sm font-bold text-navy">What the forecast depends on</h3>
           <BarChart
-            data={importance.map((d) => ({ label: INPUT_NAMES[d.input] || d.input.replace("soil_wrb_class", "Soil type, WRB class").replaceAll("_", " "), value: d.f1_lost }))}
-            caption="Macro-F1 lost when one input is shuffled, 2024 on"
+            data={importance.map((d) => ({ label: d.input, value: d.skill_lost }))}
+            caption="Flood skill (PR-AUC) lost when one kind of input is shuffled, 2026. Below zero: no help that year."
             digits={3}
           />
         </div>

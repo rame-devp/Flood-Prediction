@@ -27,14 +27,23 @@ def picture(day, share, gn=1):
 
 
 def test_history_stops_before_the_cut_day():
-    looks = pd.DataFrame([picture("2026-12-01", 0.1), picture("2026-12-10", 0.9), picture("2026-12-20", 0.4)])
+    looks = pd.DataFrame([picture("2026-12-01", 0.1), picture("2026-12-10", 0.9), picture("2026-12-20", 0.4),
+                          picture("2026-11-01", 0.8, gn=2), picture("2026-12-10", 0.3, gn=2)])
     looks["date"] = looks["date"].astype("datetime64[ns]")  # as observations() returns it
-    asked = pd.DataFrame({"gn_id": [1, 1], "date": pd.to_datetime(["2026-12-13", "2026-12-13"]),
-                          "cut": pd.to_datetime(["2026-12-10", "2026-12-11"])})
-    known = hybrid.known_before(asked, looks, pd.Series({1: "Kalmunai"}))
-    assert known["last_share"].tolist() == [0.1, 0.9]  # the picture of the 10th counts only from the 11th on
-    assert known["ds_last_share"].tolist() == [0.1, 0.9]
-    assert known["last_age_days"].tolist() == [12, 5]  # 3 days old, raised to the youngest age seen in training
+    places = pd.DataFrame({"ds": ["Kalmunai", "Kalmunai"], "latitude": [7.41, 7.42], "longitude": [81.8, 81.8]}, index=[1, 2])
+    asked = pd.DataFrame({"gn_id": [1, 1, 1], "date": pd.to_datetime(["2026-12-13"] * 3),
+                          "cut": pd.to_datetime(["2026-12-10", "2026-12-11", "2026-10-01"])})
+    known = hybrid.known_before(asked, looks, places).round(3)
+    assert known["last_share"].tolist() == [0.1, 0.9, 0]  # the picture of the 10th counts only from the 11th on
+    assert known["second_last_share"].tolist() == [0, 0.1, 0]
+    assert known["highest_in_60_days"].tolist() == [0.1, 0.9, 0]
+    assert known["last_age_days"].tolist() == [12, 5, 60]  # 3 days old, raised to the youngest age seen in training
+    assert known["days_since_flooded"].tolist() == [12, 5, 2000]
+    assert known["ds_last_share"].tolist() == [0.1, 0.6, 0]
+    # the neighbour's picture of 1 November is too old to say anything about 13 December
+    assert known["neighbours_share"].tolist() == [0, 0.3, 0]
+    assert known["region_share"].tolist() == [0.1, 0.6, 0]
+    assert known["region_flooded"].tolist() == [1, 1, 0]
 
 
 def test_villages_the_radar_cannot_judge_are_left_out(obs):
@@ -46,11 +55,27 @@ def test_villages_the_radar_cannot_judge_are_left_out(obs):
     assert obs["date"].isin(pd.to_datetime(["2026-01-25", "2026-06-25"])).sum() < 0.01 * len(obs)
 
 
-def test_chance_grows_with_the_flood_scores():
-    bundle = {"class_weights": np.array([0.6, 4.0, 8.0]), "calibration": (1.0, 0.0)}
-    dry_to_wet = np.array([[0.98, 0.01, 0.01], [0.6, 0.3, 0.1], [0.1, 0.3, 0.6]])
-    chance = hybrid.chances(dry_to_wet, bundle)
-    assert (np.diff(chance) > 0).all() and chance.min() > 0 and chance.max() < 1
+def test_a_list_of_new_pictures_without_any_picture_changes_nothing(obs, tmp_path, monkeypatch):
+    monkeypatch.setattr(hybrid, "PASSES_CSV", tmp_path / "satellite_passes.csv")
+    hybrid.PASSES_CSV.write_text("date,gn_id,observed_cells,flooded_cells,scenes\n")
+    alone = hybrid.observations()
+    assert alone.dtypes.equals(obs.dtypes) and alone["share"].dtype == float
+    assert alone["date"].max() == pd.read_csv(hybrid.RECORD_CSV, parse_dates=["date"])["date"].max()
+
+
+def test_a_village_gets_a_level_only_from_the_warning_line_on():
+    p = np.array([[0.76, 0.04, 0.2], [0.74, 0.16, 0.1], [0.74, 0.1, 0.16], [0.1, 0.3, 0.6]])
+    assert hybrid.levels(p).tolist() == [0, 1, 2, 2]
+
+
+def test_weather_totals_end_on_the_last_day():
+    raw = np.zeros((1, hybrid.LOOKBACK, 3))
+    raw[0, -1] = [50, 200, 900]  # yesterday
+    raw[0, -8] = [30, 300, 999]  # eight days ago
+    totals = dict(zip(hybrid.WEATHER, hybrid.weather_totals(raw)[0], strict=True))
+    assert (totals["rain_1_days"], totals["rain_7_days"], totals["rain_10_days"], totals["rain_30_days"]) == (50, 50, 80, 80)
+    assert (totals["wettest_of_7_days"], totals["river"], totals["mahaweli_peak"]) == (50, 200, 900)
+    assert totals["wet_ground"] == pytest.approx(50 + 30 * 0.9 ** 7)
 
 
 def test_live_script_forecasts_every_village_from_real_weather(obs):
@@ -65,6 +90,7 @@ def test_live_script_forecasts_every_village_from_real_weather(obs):
     villages = pd.read_csv(hybrid.MODEL_DIR / "village_factors.csv")["gn_id"]
     assert len(rows) == len(villages) * 4 and set(rows["gn_id"]) == set(villages)
     assert rows["chance"].between(0, 1).all() and set(rows["level"]) <= {0, 1, 2}
+    assert ((rows["status"] > 0) == (rows["level"] > 0)).all() and (rows["chance"][rows["status"] == 2] >= 0.5).all()
     # 10 December 2026 really was a flood day: the villages it warned must be the likelier ones
     truth = obs[obs["date"] == "2026-12-10"].set_index("gn_id")["severity"] > 0
     chance = rows[rows["lead"] == 3].set_index("gn_id")["chance"]
@@ -88,9 +114,11 @@ def test_site_answers_before_the_first_forecast_and_after(tmp_path, monkeypatch)
     body = client.get("/api/village-forecast").json()
     assert body["forecast"] is None and body["today"] == date.today().isoformat()
     assert {"1_days_ahead", "2_days_ahead", "3_days_ahead", "simple_guess"} <= set(body["test"]["all"])
-    for day in ("2026-12-24", "2026-12-25"):
-        (tmp_path / f"forecast_{day}.json").write_text(json.dumps({"days": [day]}))
-    assert client.get("/api/village-forecast").json()["forecast"] == {"days": ["2026-12-25"]}
+    (tmp_path / "forecast_2026-12-25.json").write_text(json.dumps({"counts": [{"day": "2026-12-25", "High": 12}]}))
+    assert client.get("/api/village-forecast").json()["forecast"] is None  # the old format would read as "no flooding"
+    for day in ("2026-12-27", "2026-12-28"):
+        (tmp_path / f"forecast_{day}.json").write_text(json.dumps({"counts": [{"day": day, "expected": 3}]}))
+    assert client.get("/api/village-forecast").json()["forecast"]["counts"][0]["day"] == "2026-12-28"
 
 
 def test_a_failed_update_is_reported_and_the_old_forecast_stays(monkeypatch):
@@ -99,8 +127,14 @@ def test_a_failed_update_is_reported_and_the_old_forecast_stays(monkeypatch):
     assert forecast.status["updating"] is False and "failed" in forecast.status["problem"]
 
 
-def test_the_hybrid_was_chosen_on_the_validation_years():
+def test_the_hybrid_was_chosen_on_the_years_before_the_test():
     results = json.loads((hybrid.MODEL_DIR / "metrics.json").read_text())["results"]
-    # the stacked model learned on these years, so it is not a fair rival here
-    rivals = {name: r["validation_2022_2023"]["csi_flood"] for name, r in results.items() if "stacked" not in name}
+    rivals = {name: r["chosen_on_2019_2023"]["flood_pr_auc"] for name, r in results.items()}
     assert max(rivals, key=rivals.get) == "Hybrid: LightGBM + two-branch network"
+
+
+def test_only_days_with_an_archived_rain_forecast_are_tested():
+    # the network gives an answer even when the rain is missing, so such days must be left out before scoring
+    tested = json.loads((hybrid.MODEL_DIR / "metrics.json").read_text())["forecast_test"]
+    archived = pd.read_csv(hybrid.PROJECT_ROOT / "data" / "daily" / "openmeteo_rain_forecasts.csv", parse_dates=["date"])
+    assert pd.Timestamp(tested["from"]) - pd.Timedelta(days=3) >= archived["date"].min()

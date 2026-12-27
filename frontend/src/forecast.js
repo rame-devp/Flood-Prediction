@@ -1,9 +1,12 @@
-/** The three severity classes: one colour and one meaning each, on every map, list and chart. */
-export const LEVELS = {
-  High: { color: "#e2555f", meaning: "a quarter or more of the land under water" },
-  Medium: { color: "#e8c66a", meaning: "5 to 25% of the land under water" },
-  Low: { color: "#3d5468", meaning: "little or no flooding" },
+/** What the site says about a village and day, from the AI's chance of flooding (limits: core/hybrid.py). */
+export const STATUS = {
+  expected: { color: "#e2555f", label: "Flooding expected", short: "Expected", meaning: "50% chance or more" },
+  alert: { color: "#e8c66a", label: "On alert", short: "On alert", meaning: "25 to 50% chance" },
+  none: { color: "#3d5468", label: "No flooding expected", short: "Not expected", meaning: "under 25% chance" },
 };
+
+/** The three severity classes, one colour each on every chart. */
+export const LEVELS = { High: { color: "#e2555f" }, Medium: { color: "#e8c66a" }, Low: { color: "#3d5468" } };
 
 const asDate = (day) => new Date(`${day}T00:00:00`);
 const format = (day, options) => asDate(day).toLocaleDateString("en-GB", options);
@@ -17,14 +20,23 @@ function dayName(day, today) {
   return ["Today", "Tomorrow"][ahead] || format(day, { weekday: "long" });
 }
 
-/** The forecast days that are not over yet, with how many villages are warned on each. */
+/** The forecast days that are not over yet, with how many villages are expected to flood or on alert. */
 export function daysAhead(data) {
   return (data?.forecast?.counts || [])
-    .map((c, index) => ({ day: c.day, index, high: c.High, medium: c.Medium, warned: c.High + c.Medium, name: dayName(c.day, data.today) }))
+    .map((c, index) => ({ ...c, index, name: dayName(c.day, data.today) }))
     .filter((d) => d.day >= data.today);
 }
 
-/** The day with the most warnings (the earliest one if two are equal). */
-export const worstDay = (days) => days.reduce((worst, d) => (d.warned > worst.warned ? d : worst), days[0]);
+/** The day with the most floods expected, then the most alerts (the earliest one if two are equal). */
+export const worstDay = (days) =>
+  days.reduce((worst, d) => ((d.expected - worst.expected || d.alert - worst.alert) > 0 ? d : worst), days[0]);
+
+const villages = (n) => `${n} ${n === 1 ? "village" : "villages"}`;
+
+/** The forecast for one day in one clear sentence. */
+export function headline({ name, expected, alert }) {
+  if (expected) return `${name}: flooding expected in ${villages(expected)}${alert ? `, ${alert} more on alert` : ""}`;
+  return alert ? `${name}: ${villages(alert)} on flood alert` : `${name}: no flooding expected`;
+}
 
 export const percent = (share) => (share < 0.01 ? "under 1%" : `${Math.round(share * 100)}%`);

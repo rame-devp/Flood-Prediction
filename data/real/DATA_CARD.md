@@ -49,6 +49,7 @@ One row = one GN division on one satellite date, 11 January 2015 – 22 December
 | Class | Share of the village's visible land under water: **Low** under 5 %, **Medium** 5–25 %, **High** 25 % or more |
 | Villages used | Those where a typical (median) picture shows at least 20 cells of 100 m × 100 m: 764 of 1,101. In the rest, trees or buildings hide the ground from the radar |
 | Pictures left out | Those showing less than half, or more than 1.5 times, the village's typical number of cells: scenes that only clip the village, and two dates (25 January and 25 June 2026) that came without the usual exclusion mask and showed 2–5 times too much land |
+| A picture to doubt | 17 May 2022 shows 126 flooded villages after only about 22 mm of rain in 10 days. After so little rain, no other date shows more than 32. It stays in the data, because nothing in the satellite files proves it wrong |
 | Weather | Daily rain from Open-Meteo (weather-model estimates) at the nearest of six towns; river flow from GloFAS (modelled) near that town and in the Mahaweli at Manampitiya |
 | Rain forecasts for testing | The forecasts really issued 1, 2 and 3 days before each day, archived by Open-Meteo since 22 January 2024 |
 

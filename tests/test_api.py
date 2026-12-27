@@ -159,7 +159,7 @@ def test_methodology_endpoint(client):
     assert len(body["data_sources"]) >= 9
     assert len(body["planned_work"]) == 3
     assert "scripts/live_forecast.py" in scripts
-    assert len(body["early_warning"]["models"]) == 10 and len(body["early_warning"]["importance"]) == 10
+    assert len(body["early_warning"]["models"]) == 10 and len(body["early_warning"]["importance"]) == 7
 
 
 def test_methodology_references_present(client):
