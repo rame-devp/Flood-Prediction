@@ -3,6 +3,8 @@
 For the whole team, in plain English. The test scores are also on the website's
 **How it works** page. Simple words in Tamil and English: [team guide](TEAM_GUIDE.md).
 
+**New to this? Learn [Start here](VIVA_START_HERE.md) first:** how to run the site, and the easy questions.
+
 ## Say this first (40 seconds)
 
 > FloodGuard is a live AI early-warning system for floods in Ampara, Batticaloa and
@@ -176,7 +178,7 @@ not gauge readings. We could not get gauge records, and the site says so.
 **Is it really live?**
 Yes. The rain over the East is a new satellite picture every 10 minutes, and the site shows its time. The
 forecast is made again every 3 hours, every 30 minutes while it rains, and at once when rain starts. The
-radar that sees the floods passes only every few days (5, 10, 17 and 22 December), so on the days
+radar that sees the floods passes only every few days (5, 10, 17, 22 and 29 December), so on the days
 between, the AI works from its last picture.
 
 **Is anything on the site not live?**
@@ -219,6 +221,11 @@ show "No AI forecast" instead of guessing.
 No forecast can, not even the weather service's. So our words have a fixed meaning, and we tested how
 often each one came true (table above). The [UK flood service](https://check-for-flooding.service.gov.uk/what-to-do-in-a-flood)
 works the same way: a flood warning means "flooding is expected", a flood alert means "flooding is possible".
+
+**Has the live system been right so far?**
+One check so far, on the site under **Checked against the satellite**. On 29 December the satellite saw 9 flooded
+villages. The forecast of two days before had warned 8 of them. It had also warned 15 villages that stayed
+dry. One date proves little; that is why we show the test on 160 dates next to it.
 
 **Show us a forecast that went wrong.**
 22 December 2026. Three days before, the AI expected flooding in 72 villages, and 20 of them flooded. The
@@ -338,8 +345,8 @@ Each member: prepare two true sentences about your own part, and one thing you c
 
 - [ ] **Open the site every day until the viva**, with internet, for about a minute. It saves each
       forecast and compares it with the next satellite picture by itself, under **Checked against the
-      satellite**. If the satellite keeps its December rhythm, the next pictures come around 29 December
-      and 3 January, so you can show real results.
+      satellite**. The first real result is there (29 December). If the satellite keeps its December rhythm,
+      the next one comes around 3 January.
 - [ ] Tell the supervisor now that the word "prototype" from Section 12.7 is gone, and why.
 - [ ] Use the laptop where it already works. On a new one, the first start downloads a lot.
 - [ ] On the day, start it 5 minutes early. No Wi-Fi in the hall? Use a phone hotspot.

@@ -11,6 +11,11 @@ Learning and Deep Learning Framework*.
 > synthetic. Before anyone uses this system to decide about evacuation, the Disaster Management
 > Centre must check and approve it (proposal Section 12.7).
 
+[![Watch the film: FloodGuard explained in three minutes](docs/video/poster.jpg)](docs/video/FloodGuard.mp4)
+
+**[Watch the film](docs/video/FloodGuard.mp4)** (3 minutes): what the live site shows, what each part does, and how it
+was tested.
+
 ![The site on 29 December 2026: the rain now and the days ahead](docs/screenshots/home.jpg)
 
 ## At a glance
@@ -22,7 +27,7 @@ Learning and Deep Learning Framework*.
 | **AI model** | A hybrid: machine learning (LightGBM) averaged with deep learning (Bi-LSTM for the weather, dense layers for the land) |
 | **Learned from** | 12 years of satellite flood pictures (to 22 December 2026), daily rain and river flow, 35 land factors |
 | **How good** | 3 days ahead it warned 46% of flooded villages; 47% of its warnings were false alarms. In December 2026: 76% and 62% |
-| **New to the project?** | [Team guide](docs/TEAM_GUIDE.md) (English and Tamil) and [viva notes](docs/VIVA_NOTES.md) |
+| **New to the project?** | [Start here](docs/VIVA_START_HERE.md), [team guide](docs/TEAM_GUIDE.md) (English and Tamil) and [viva notes](docs/VIVA_NOTES.md) |
 
 ## Run it (Windows)
 
