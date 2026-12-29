@@ -16,6 +16,10 @@ Learning and Deep Learning Framework*.
 **[Watch the film](docs/video/FloodGuard.mp4)** (3 minutes): what the live site shows, what each part does, and how it
 was tested.
 
+**[Short film for phones](docs/video/FloodGuard-vertical.mp4)** (90 seconds, vertical): the same story with the real map,
+forecast and test results. The voice is an AI voice and the storm is an illustration. Music: "Silent Descent" by Eugenio
+Mininni; music and sounds from [Mixkit](https://mixkit.co/license/).
+
 ![The site on 29 December 2026: the rain now and the days ahead](docs/screenshots/home.jpg)
 
 ## At a glance
