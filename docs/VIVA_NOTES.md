@@ -5,9 +5,10 @@ For the whole team, in plain English. The test scores are also on the website's
 
 ## Say this first (40 seconds)
 
-> FloodGuard is an AI early-warning prototype for floods in Ampara, Batticaloa and
-> Trincomalee. It names the villages where flooding is expected today and in the next three
-> days, with the chance for each one.
+> FloodGuard is a live AI early-warning system for floods in Ampara, Batticaloa and
+> Trincomalee. It watches the rain by satellite, a new picture every 10 minutes. It names the
+> villages where flooding is expected today and in the next three days, with the chance for each
+> one. When rain starts, it predicts again and sends an alert.
 >
 > It learned from 12 years of satellite radar pictures that show where water covered the
 > land. We added rain, river flow and 35 facts about each place, such as height, soil and
@@ -23,24 +24,43 @@ For the whole team, in plain English. The test scores are also on the website's
 | | Do this | Say this |
 |---|---|---|
 | 1 | Double-click `start.bat` | "This one file starts everything. Nobody has to load data by hand." |
-| 2 | Point at the first screen | "This line is the answer: the worst day, and in how many villages flooding is expected." |
-| 3 | Click **See the 3-day forecast**, then another day | "Red: flooding expected, a chance of 50% or more. Yellow: on alert, 25 to 50%. The map and the list change with the day." |
-| 4 | Click a village in the list | "Four days for one village: is flooding expected, how big, the chance, the last satellite picture, the rain, and what to do." |
-| 5 | Scroll to **How far can you trust it?** | "We publish our own test: how often our words came true, how many floods we caught and how many warnings were wrong." |
-| 6 | Open **How it works** | "These are all the models we compared, and what the forecast depends on." |
+| 2 | Point at the first screen | "This line is the answer: the worst day, and in how many villages flooding is expected. The rain under it was measured by satellite a few minutes ago." |
+| 3 | Click **Rain now** in the menu | "Rain in each district at this moment, with the time of the picture. Below are the alerts the system has sent by itself." |
+| 4 | Scroll to the map, click another day, then **Rain now** on the map | "Red: flooding expected, a chance of 50% or more. Yellow: on alert, 25 to 50%. The map and the list change with the day." |
+| 5 | Click a village in the list | "Four days for one village: is flooding expected, how big, the chance, and what to do. And the 13 factors the AI used, three of them live." |
+| 6 | Scroll to the rain and river chart | "The weather the AI reads: 30 days of rain and river flow, and the rain expected next." |
+| 7 | Scroll to **How far can you trust it?** | "We publish our own test: how often our words came true, how many floods we caught and how many warnings were wrong." |
+| 8 | Open **How it works** | "These are all the models we compared, what the forecast depends on, and how it stays live." |
 
 ## What happens when you double-click start.bat
 
 1. It checks that Python and its packages are there, and rebuilds the website if its code changed.
 2. It starts our server (`backend/app.py`) and opens the browser.
-3. The server starts the forecast by itself, now and every 3 hours (`backend/forecast.py`).
+3. The server starts two loops by itself (`backend/forecast.py`). One looks for a new rain picture every
+   2 minutes (`core/rain.py`, from NOAA). The other makes the forecast: now, every 3 hours, every 30
+   minutes while it rains, and at once when rain starts in a district.
 4. The forecast script adds any new satellite flood pictures (`scripts/satellite_update.py`, from Copernicus).
-5. It downloads the last 30 days of rain and river flow, and the rain forecast (from Open-Meteo).
+5. It downloads the last 30 days of rain and river flow, and the rain forecast (from Open-Meteo). For the
+   last 8 days it averages that rain with what the weather satellites measured.
 6. It asks both AI models about 764 villages for 4 days: today and the next 3 (`scripts/live_forecast.py`).
-7. It saves the answer in `data/live/`, and the website shows it.
+7. It saves the answer in `data/live/`. If something is new, it sends alerts (`backend/alerts.py`).
+8. The open website asks the server every 30 seconds and changes by itself. Nobody has to reload it.
 
-Measured on 27 December, with the website rebuilt: site open after 17 seconds, first forecast after 71.
-All sources are free and open. No API keys and no passwords are needed.
+{{START_TIMES}}
+All sources are free and open. No API keys and no passwords are needed. Only the Telegram alerts need a
+key of your own (steps in the [README](../README.md#alerts)).
+
+## What happens when it starts to rain
+
+1. The weather satellites take a picture every 10 minutes. It reaches us about 15 to 20 minutes later.
+2. Our server reads the part over the East. Rain has **started** in a district when at least 5% of its
+   villages get 1 mm an hour or more, after 6 hours without that.
+3. The AI predicts again at once, with the rain that was just measured. That takes one to two minutes.
+4. An alert goes out for the district: rain has started, and where flooding is expected, or that none is.
+   It pops up on the open site, and goes to browsers with alerts turned on and to the Telegram channel.
+5. While it rains, the forecast is made again every 30 minutes. New villages get a new alert.
+
+So an alert usually comes about 25 minutes after the first rain, at the latest after about 40.
 
 ## How the AI decides
 
@@ -70,6 +90,29 @@ land goes under water. The words on the site have a fixed meaning:
 
 The **level** is the size of the flood: Medium is 5 to 25% of the village's land, High is 25% or more.
 
+## The 13 factors
+
+The AI uses all 13. Click a village on the site to see its own values.
+
+| | Factor | Where it comes from |
+|---|---|---|
+| 1 | Rain of the last 7 days | **Live:** weather satellites (NOAA) and the weather model (Open-Meteo) |
+| 2 | Rain of the last 30 days | **Live:** the same |
+| 3 | Past floods | **Live:** every radar flood picture since 2015 (Copernicus) |
+| 4 | Elevation | Copernicus height map |
+| 5 | Distance to river | OpenStreetMap |
+| 6 | Drainage | Copernicus height map: height above the nearest stream, distance to it, wetness index |
+| 7 | Land cover | ESA WorldCover |
+| 8 | Soil type | SoilGrids |
+| 9 | Plant cover (NDVI) | Sentinel-2 |
+| 10 | Surface water (NDWI) | Sentinel-2 |
+| 11 | Built-up area | ESA WorldCover |
+| 12 | Population density | WorldPop |
+| 13 | Roads | OpenStreetMap: distance to a road and road density. No record of road *quality* exists |
+
+It also reads river flow, the last satellite pictures of the village and its neighbours, the time of year,
+and more facts about the land, such as slope: 35 land factors in all.
+
 ## Numbers to remember
 
 | | |
@@ -94,8 +137,14 @@ many warnings were wrong.
 **Your proposal is about flood detection and severity. Why is this an early-warning system?**
 The proposal already points there. Its abstract promises a dashboard "to support early-warning",
 it asks for forecasts 1 to 3 days ahead, and Section 18.2 lists real-time rain and river data as
-the next step. We did that step. It is still a research prototype, as Section 12.7 requires, and
-the site says so on every page. Official warnings come from the Disaster Management Centre, 117.
+the next step. We did that step. Official warnings still come from the Disaster Management Centre, 117,
+and the site says so on every page.
+
+**Section 12.7 of your proposal says you will label it a research prototype. Why did you not?**
+When we wrote that, we planned a dashboard. It now runs live on real data, so "prototype" no longer
+describes it. We kept the reason behind that promise: every page says it is not an official warning, we
+publish our error rates, and using it to decide about evacuation needs checks and approval by the
+Disaster Management Centre.
 
 **What is new here?**
 Sri Lankan studies usually do one of two things: forecast a river over time, or map which places
@@ -122,8 +171,40 @@ are observed by satellite radar. Rain and river flow are estimates from weather 
 not gauge readings. We could not get gauge records, and the site says so.
 
 **Is it really live?**
-Yes. Rain, river flow and the forecast are renewed every 3 hours. The satellite passes only every few
-days (5, 10, 17 and 22 December), so on the days between, the forecast works from the last picture.
+Yes. The rain over the East is a new satellite picture every 10 minutes, and the site shows its time. The
+forecast is made again every 3 hours, every 30 minutes while it rains, and at once when rain starts. The
+radar that sees the floods passes only every few days (5, 10, 17 and 22 December), so on the days
+between, the AI works from its last picture.
+
+**Is anything on the site not live?**
+The land: height, soil, rivers and roads do not change from day to day. And the flood record since 2015, because
+it is a record; each new radar picture adds to it.
+
+**How do you measure rain from space?**
+Weather satellites see how cold and thick the clouds are, in infrared light. NOAA turns that into mm an hour
+([Enterprise Rain Rate](https://registry.opendata.aws/noaa-ghe/)). It is an estimate, so we checked it
+against the rain gauges at three weather stations (Batticaloa, Trincomalee and Pottuvil) on 26 days of
+December 2026. The gauges had 1,624 mm in all, the satellites 1,663, the weather model 1,232. Day by day the
+satellites followed the gauges better than the model did (correlation 0.88 against 0.70).
+
+**Does that measured rain make the forecast better?**
+A little, and only for the next day. We forecast the floods of two seasons again (November–December 2025 and
+December 2026: 13 satellite dates, 1,012 flooded villages), with models that had learned only from the years
+before. In the evening, for the next day, false alarms fell from 413 to 351, and the floods caught from 555
+to 534. Two and three days ahead it made no real difference: there, the rain that has not fallen yet decides.
+We use it because the weather model sometimes misses a storm that is already falling, and the satellites see
+it. The table is on **How it works**, the test is `scripts/check_measured_rain.py`.
+
+**Why do you average the two kinds of rain?**
+The AI learned from the weather model's rain, so it expects amounts on that scale. Used as they are, the
+satellites' amounts made the forecast worse. So we first bring them to the model's scale, and then take the
+average. A fixed correction does not work: the model had more rain than the satellites in 2025, and less in
+December 2026.
+
+**Did you use the clouds and the wetness of the soil?**
+The clouds, yes: the satellites work out the rain from them. The soil, indirectly: the AI knows the soil type,
+and it works out how wet the ground still is from the last 30 days of rain. Measured soil wetness, humidity, wind and air
+pressure are free to get too. We have not added them, because each one must first be tested.
 
 **Why do 337 villages have no forecast?**
 Radar cannot see water under thick trees or between buildings. Where too little land is visible, we
@@ -208,7 +289,13 @@ examples.
 
 **What can it not do?**
 It gives no water depth. Three days ahead it misses 54% of the floods. It cannot see towns and forest. Rain
-comes from the nearest of six towns, so a small local storm can be missed.
+comes from the nearest of six towns, so a small local storm can be missed. It works only while our
+computer is on and has internet.
+
+**How would people get the warning?**
+Today: on the site, as a browser notification, and in a private Telegram channel for the team. The public
+would need two more things: a server that is always on, and the Disaster Management Centre's agreement.
+A wrong alert to thousands of people does harm.
 
 **Would you let people depend on it?**
 No. It is good for getting ready early, not for deciding whether to stay or leave. That would need
@@ -219,8 +306,9 @@ The site still opens and shows the last saved forecast with the time it was made
 is too old, the site says it is out of date instead of showing it.
 
 **What would you do next?**
-Add river gauge readings, get rain for more points, check results with people in the villages, add
-Tamil and Sinhala, and send alerts by SMS with the DMC's approval.
+Add the Irrigation Department's river gauge readings, get rain for more points, test soil wetness and
+other weather readings, check results with people in the villages, add Tamil and Sinhala, and send alerts
+by SMS with the DMC's approval.
 
 **Did you use AI tools to build it?**
 Yes, say so plainly. An AI coding assistant (Claude) wrote much of the code and helped draft the
@@ -249,6 +337,7 @@ Each member: prepare two true sentences about your own part, and one thing you c
       forecast and compares it with the next satellite picture by itself, under **Checked against the
       satellite**. If the satellite keeps its December rhythm, the next pictures come around 29 December
       and 3 January, so you can show real results.
+- [ ] Tell the supervisor now that the word "prototype" from Section 12.7 is gone, and why.
 - [ ] Use the laptop where it already works. On a new one, the first start downloads a lot.
 - [ ] On the day, start it 5 minutes early. No Wi-Fi in the hall? Use a phone hotspot.
 - [ ] Keep the black window open. Closing it stops the site.

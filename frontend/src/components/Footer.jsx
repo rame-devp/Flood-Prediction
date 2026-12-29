@@ -2,12 +2,14 @@ import { Link } from "react-router-dom";
 import { Logo } from "./Navbar.jsx";
 
 const LINKS = [
+  ["Rain now and alerts", "/#live"],
   ["3-day forecast", "/#forecast"],
+  ["Rain and rivers", "/#rivers"],
   ["Check a place", "/#predict"],
-  ["January 2024 floods", "/#story"],
   ["Safety guide", "/#safety"],
   ["How it works", "/methodology"],
   ["Test results", "/methodology#early-warning"],
+  ["January 2024 floods", "/methodology#story"],
   ["References", "/methodology#references"],
 ];
 
@@ -19,7 +21,7 @@ export default function Footer({ notice }) {
           <div>
             <Logo />
             <p className="mt-3 max-w-sm text-sm leading-6 text-white/75">
-              An AI flood early-warning prototype for Eastern Sri Lanka, built on real satellite, rain and river data by
+              A live AI flood early-warning system for Eastern Sri Lanka, built on real satellite, rain and river data by
               students of ICST University Park.
             </p>
           </div>

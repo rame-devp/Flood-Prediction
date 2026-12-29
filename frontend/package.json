@@ -2,7 +2,7 @@
   "name": "floodguard-frontend",
   "private": true,
   "version": "0.1.0",
-  "description": "FloodGuard research prototype UI (real satellite flood records, demo only)",
+  "description": "FloodGuard website: live rain, flood alerts and the AI flood forecast for Eastern Sri Lanka",
   "type": "module",
   "scripts": {
     "dev": "vite",

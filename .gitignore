@@ -39,3 +39,6 @@ experiments/real_severity/cell_predictions.parquet
 
 # Written by the running site (new satellite passes, saved forecasts)
 data/live/
+
+# Secret keys on this computer only (Telegram alerts)
+.env

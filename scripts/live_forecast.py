@@ -1,10 +1,11 @@
 """Live flood forecast for every village the radar can judge: today and the next three days.
 
-The site runs this by itself when it starts and every 3 hours (backend/forecast.py).
+The site runs this by itself when it starts, every 3 hours, and more often when it rains (backend/forecast.py).
 By hand:  .venv\\Scripts\\python.exe scripts\\live_forecast.py
 
 1. adds satellite pictures published since the last run (scripts/satellite_update.py)
-2. downloads the last 30 days of rain and river flow, and the rain forecast (Open-Meteo)
+2. downloads the last 30 days of rain and river flow, and the rain forecast (Open-Meteo), and joins them with
+   the rain the weather satellites measured up to this hour (core/rain.py)
 3. asks the hybrid (LightGBM + two-branch deep network) for each village's chance of flooding and level
 4. saves data/live/forecast_<today>.json, and checks earlier forecasts against
    satellite pictures taken after they were issued
@@ -25,12 +26,25 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "scripts")]
 
-from core import hybrid, real_data  # noqa: E402
+from core import hybrid, rain, real_data  # noqa: E402
 from core.hybrid import CLASSES, LIVE, LOOKBACK, MANAMPITIYA, MODEL_DIR, STATUSES  # noqa: E402
 from fetch_daily_hydrology import DISCHARGE_CSV, _get_json, glofas_daily, towns  # noqa: E402
 
 DAYS_AHEAD = 3
+SCALE_LIMITS = 0.5, 2
 FORECAST_API = "https://api.open-meteo.com/v1/forecast?"
+
+
+def join_measured(model: pd.DataFrame, seen: pd.DataFrame) -> pd.DataFrame:
+    """Hourly rain per town: where the satellites measured, the average of what they saw and what the model says.
+
+    The AI learned from the model's rain, so the satellites' amounts are first put on the model's scale. Tested on two
+    flood seasons (scripts/check_measured_rain.py): fewer false alarms one day ahead, no real difference further ahead.
+    """
+    seen = seen.reindex(index=model.index, columns=model.columns)
+    both = seen.notna() & model.notna()
+    scale = np.clip(model[both].sum().sum() / max(seen[both].sum().sum(), 1), *SCALE_LIMITS)
+    return model.where(~both, (model + seen * scale) / 2)
 
 
 def weather(issue: date) -> dict[str, pd.DataFrame]:
@@ -38,15 +52,16 @@ def weather(issue: date) -> dict[str, pd.DataFrame]:
     start, end = issue - timedelta(days=LOOKBACK), issue + timedelta(days=DAYS_AHEAD)
     river = pd.read_csv(DISCHARGE_CSV).drop_duplicates("site").set_index("site")[["grid_latitude", "grid_longitude"]]
     flow = lambda lat, lon: glofas_daily(lat, lon, start, issue).set_index("date")["discharge_m3s"]
-    rain = {t["site"]: _get_json(FORECAST_API + urlencode({
+    hours = {t["site"]: _get_json(FORECAST_API + urlencode({
         "latitude": t["latitude"], "longitude": t["longitude"], "start_date": start, "end_date": end,
-        "daily": "precipitation_sum", "timezone": "Asia/Colombo"}), attempts=2)["daily"] for t in towns()}
+        "hourly": "precipitation", "timezone": "Asia/Colombo"}), attempts=2)["hourly"] for t in towns()}
+    model = pd.DataFrame({site: pd.Series(h["precipitation"], pd.to_datetime(h["time"]), dtype=float) for site, h in hours.items()})
+    fallen = join_measured(model, rain.hourly(pd.read_csv(MODEL_DIR / "village_factors.csv", index_col="gn_id")))
+    daily = fallen.groupby(fallen.index.date).sum(min_count=24)
     upstream = flow(*MANAMPITIYA)
     out = {}
-    for site, daily in rain.items():
-        days = pd.to_datetime(daily["time"]).date
-        frame = pd.DataFrame({"rain": pd.Series(daily["precipitation_sum"], index=days, dtype=float),
-                              "flow": flow(*river.loc[site]), "upstream": upstream})
+    for site in daily:
+        frame = pd.DataFrame({"rain": daily[site], "flow": flow(*river.loc[site]), "upstream": upstream})
         # river flow stays at yesterday's value, as in the test: past river forecasts are not archived
         frame.loc[issue:, ["flow", "upstream"]] = frame.loc[issue - timedelta(days=1), ["flow", "upstream"]].to_numpy()
         if len(frame) != LOOKBACK + DAYS_AHEAD + 1 or frame.isna().any(axis=None):
@@ -100,15 +115,21 @@ def main() -> None:
         satellite_update.update()
     except Exception as exc:  # noqa: BLE001 - the forecast still works from the pictures already saved
         print(f"no satellite update this time: {exc}", flush=True)
+    try:
+        rain.catch_up()
+    except Exception as exc:  # noqa: BLE001 - the forecast still works with the weather model's rain alone
+        print(f"no rain pictures this time: {exc}", flush=True)
     obs = hybrid.observations()
     conditions = weather(issue)
     rows = predict(issue, conditions, obs)
 
+    pictures = rain.saved()
     names = real_data.profiles().set_index("gn_id")[["name", "ds_division", "district"]]
-    last = obs.groupby("gn_id").last()
+    last, seen = obs.groupby("gn_id").last(), (obs["severity"] > 0).groupby(obs["gn_id"]).agg(["sum", "size"])
     villages = [{
         "gn_id": int(gn_id), **names.loc[gn_id].to_dict(), "town": g["town"].iloc[0],
         "last_picture": str(last.loc[gn_id, "date"].date()), "last_flooded_share": round(float(last.loc[gn_id, "share"]), 3),
+        "flooded_pictures": int(seen.loc[gn_id, "sum"]), "pictures": int(seen.loc[gn_id, "size"]),
         "days": [{"status": STATUSES[r.status], "level": CLASSES[r.level], "chance": round(float(r.chance), 3)}
                  for r in g.itertuples()],
     } for gn_id, g in rows.groupby("gn_id")]
@@ -119,8 +140,9 @@ def main() -> None:
         "latest_satellite_picture": str(obs["date"].max().date()),
         "counts": [{"day": d, **{s: sum(v["days"][n]["status"] == s for v in villages) for s in STATUSES[1:]}}
                    for n, d in enumerate(days)],
-        "rain": {site: [{"day": str(day), "mm": mm} for day, mm in frame["rain"].iloc[-11:].items()]
-                 for site, frame in conditions.items()},
+        "weather": {site: [{"day": str(day), "mm": round(r.rain, 1), "river": round(r.flow, 1), "mahaweli": round(r.upstream, 1)}
+                           for day, r in frame.iterrows()] for site, frame in conditions.items()},
+        "rain_measured_until": rain.local_time(pictures[-1]).isoformat(timespec="minutes") if pictures else None,
         "villages": villages,
         "past_forecasts": check_past(obs),
     }

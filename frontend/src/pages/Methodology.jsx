@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import api from "../api.js";
+import FloodStory from "../components/FloodStory.jsx";
 import Footer from "../components/Footer.jsx";
 import { LEVELS, fullDate, percent } from "../forecast.js";
 
@@ -246,6 +247,70 @@ function EarlyWarningResults({ data }) {
   );
 }
 
+const LIVE_STEPS = [
+  ["Rain falling now", "A new picture from the weather satellites every 10 minutes. It reaches this site about 15 to 20 minutes after it was taken."],
+  ["The AI forecast", "Made when the site starts, every 3 hours, every 30 minutes while it rains, and at once when rain starts in a district. It takes one to two minutes."],
+  ["Alerts", "Sent after a forecast when rain has started in a district, or when flooding is newly expected in a village."],
+  ["Flooded land", "New radar pictures are looked for with every forecast. The radar satellites pass over a village every 5 to 12 days."],
+];
+
+/** What moves by itself while the site runs, and the test of the newest input, the rain the satellites measure. */
+function StaysLive({ test }) {
+  const head = "py-2 text-right font-medium";
+  const cell = "py-2 text-right tabular-nums text-navy";
+  const change = (r, value) => `${value(r.model_alone)} → ${value(r.with_satellites)}`;
+  return (
+    <section id="live" className="mt-6 card p-6">
+      <h2 className="text-xl font-bold text-navy">How it stays live</h2>
+      <dl className="mt-4 max-w-[75ch] space-y-3 text-sm leading-6">
+        {LIVE_STEPS.map(([name, text]) => (
+          <div key={name} className="sm:grid sm:grid-cols-[10rem_1fr]">
+            <dt className="font-semibold text-navy">{name}</dt>
+            <dd className="text-ink">{text}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <div className="mt-8 overflow-x-auto">
+        <table className="w-full min-w-[560px] text-sm">
+          <caption className="pb-2 text-left font-bold text-navy">Does the rain the satellites measure help the AI?</caption>
+          <thead>
+            <tr className="border-b border-map-border text-xs text-muted">
+              <th scope="col" className="py-2 text-left font-medium">Forecast made</th>
+              <th scope="col" className={head}>Floods caught</th>
+              <th scope="col" className={head}>False alarms</th>
+              <th scope="col" className={head}>PR-AUC</th>
+            </tr>
+          </thead>
+          <tbody>
+            {test.results.map((r) => (
+              <tr key={`${r.days_ahead} ${r.made}`} className="border-b border-panel">
+                <th scope="row" className="py-2 text-left font-medium text-ink">
+                  {r.days_ahead} {r.days_ahead > 1 ? "days" : "day"} ahead, {r.made}
+                </th>
+                <td className={cell}>{change(r, (x) => x.found)}</td>
+                <td className={cell}>{change(r, (x) => x.false_alarms)}</td>
+                <td className={cell}>{change(r, (x) => fmt(x.pr_auc))}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-3 max-w-[75ch] text-sm leading-6 text-ink">
+        A little, for the next day: fewer false alarms, and slightly fewer floods caught. Two and three days ahead it makes no
+        real difference. The site uses it because it also sees rain that the weather model missed.
+      </p>
+      <p className="mt-2 max-w-[75ch] text-xs leading-5 text-muted">
+        Left of each arrow: rain from the weather model alone. Right: joined with the rain the satellites measured in the last
+        8 days, as this site does. The floods of {test.seasons.join(" and ")} were forecast again, each time by models that had
+        learned only from the years before: {test.dates} satellite dates, {test.village_dates.toLocaleString()} village-dates,{" "}
+        {test.flooded.toLocaleString()} of them flooded. In the morning, today's rain is still a forecast. In the evening it
+        has fallen.
+      </p>
+    </section>
+  );
+}
+
 export default function Methodology({ config }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
@@ -259,7 +324,7 @@ export default function Methodology({ config }) {
 
   // links such as /methodology#references: the section only exists once the data is here
   useEffect(() => {
-    if (data) document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
+    if (data) document.getElementById(window.location.hash.slice(1))?.scrollIntoView({ behavior: "instant" });
   }, [data]);
 
   if (error) {
@@ -304,6 +369,7 @@ export default function Methodology({ config }) {
         </p>
 
         <EarlyWarningResults data={data.early_warning} />
+        <StaysLive test={data.early_warning.measured_rain} />
 
         {/* ---------------- Dataset ---------------- */}
         <section id="dataset" className="mt-6 card p-6">
@@ -519,8 +585,10 @@ export default function Methodology({ config }) {
                   <img
                     src={`/static/${name}`}
                     alt={IMAGE_DESCRIPTIONS[name] || `Result image ${name}`}
+                    width={1050}
+                    height={1050} // reserves the space, so links to the sections below land in the right place
                     loading="lazy"
-                    className="w-full rounded-lg bg-white"
+                    className="h-auto w-full rounded-lg bg-white"
                   />
                   <figcaption className="mt-2 break-words text-[11px] text-muted">{name}</figcaption>
                 </figure>
@@ -596,6 +664,8 @@ export default function Methodology({ config }) {
             ))}
           </ul>
         </section>
+
+        <FloodStory />
       </main>
 
       <Footer notice={config?.notice} />

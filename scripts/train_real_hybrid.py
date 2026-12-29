@@ -179,6 +179,16 @@ def load_rows(obs: pd.DataFrame, place: pd.DataFrame, keys: pd.DataFrame) -> tup
     return rows, shared.known_before(rows.assign(cut=rows["date"] - pd.Timedelta(days=max(LEADS))), obs, place)
 
 
+def examples():
+    """Every village-date with its two inputs, the facts about the place and the 30 days of weather, and the tables behind them."""
+    seqs, keys = sequences()
+    obs, place = shared.observations(), factors()
+    place = place[place.index.isin(obs["gn_id"])]
+    rows, known = load_rows(obs[obs["gn_id"].isin(place.index)], place, keys)
+    land = pd.get_dummies(place.drop(columns=shared.PLACE_COLUMNS), columns=CATEGORICAL, dtype=float)
+    return rows, known, shared.place_table(rows, land, known), seqs[rows["seq"]], place, land
+
+
 def scaling(static: pd.DataFrame, raw: np.ndarray) -> dict:
     """What puts every input on the same scale, learned from the training rows only."""
     days, fill = np.log1p(raw).reshape(-1, 3), static.median().fillna(0)
@@ -319,12 +329,7 @@ def main() -> None:
 
     tf.keras.utils.set_random_seed(SEED)
     OUT.mkdir(parents=True, exist_ok=True)
-    seqs, keys = sequences()
-    obs, place = shared.observations(), factors()
-    place = place[place.index.isin(obs["gn_id"])]
-    rows, known = load_rows(obs[obs["gn_id"].isin(place.index)], place, keys)
-    land = pd.get_dummies(place.drop(columns=shared.PLACE_COLUMNS), columns=CATEGORICAL, dtype=float)
-    static, raw = shared.place_table(rows, land, known), seqs[rows["seq"]]
+    rows, known, static, raw, place, land = examples()
     year, y, n = rows["date"].dt.year.to_numpy(), rows["severity"].to_numpy(), static.shape[1]
 
     test = np.flatnonzero(year >= TEST_FROM)

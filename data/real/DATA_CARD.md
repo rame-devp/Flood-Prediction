@@ -51,6 +51,7 @@ One row = one GN division on one satellite date, 11 January 2015 – 22 December
 | Pictures left out | Those showing less than half, or more than 1.5 times, the village's typical number of cells: scenes that only clip the village, and two dates (25 January and 25 June 2026) that came without the usual exclusion mask and showed 2–5 times too much land |
 | A picture to doubt | 17 May 2022 shows 126 flooded villages after only about 22 mm of rain in 10 days. After so little rain, no other date shows more than 32. It stays in the data, because nothing in the satellite files proves it wrong |
 | Weather | Daily rain from Open-Meteo (weather-model estimates) at the nearest of six towns; river flow from GloFAS (modelled) near that town and in the Mahaweli at Manampitiya |
+| Rain measured by satellite, on the running site | NOAA Enterprise Rain Rate, joined from weather satellites (Himawari over Sri Lanka), 2 km, every 10 minutes, open data. For the last 8 days, the hourly rain of a town is the average of the weather model and of the satellites' rain over its villages, first put on the model's scale (total of the model ÷ total of the satellites, kept between 0.5 and 2), because the AI learned from the model's rain. Two flood seasons of the satellites' rain, for the test: `data/daily/satellite_daily_rainfall.csv` |
 | Rain forecasts for testing | The forecasts really issued 1, 2 and 3 days before each day, archived by Open-Meteo since 22 January 2024 |
 
 While the site runs, `scripts/satellite_update.py` adds newer pictures by the same rules to
@@ -76,4 +77,4 @@ While the site runs, `scripts/satellite_update.py` adds newer pictures by the sa
 3. **Surface model:** the Copernicus DEM includes trees and buildings, which raises heights slightly in forest and towns.
 4. **Severity means frequency:** how often a place floods, not water depth or damage. No open depth or damage records exist for the region.
 5. **OpenStreetMap completeness:** rural roads and clinics may be missing from OSM.
-6. **Weather is estimated, not gauged:** rain and river flow come from weather and river models for six towns, so a small local storm can be missed. No gauge records were obtained.
+6. **Weather is not gauged:** for the AI, rain comes from a weather model and from satellites, and river flow from a river model, all for six towns, so a small local storm can be missed. No gauge records are in the data.

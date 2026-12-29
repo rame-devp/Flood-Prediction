@@ -45,19 +45,12 @@ function ShareBar({ label, low, medium, high }) {
 }
 
 /** Check a place: real flood history and the severity model for any GN division. `chosen` opens one from the forecast. */
-export default function PlaceRecord({ config, chosen }) {
+export default function PlaceRecord({ chosen }) {
   const [places, setPlaces] = useState([]);
   const [query, setQuery] = useState("");
   const [place, setPlace] = useState(null);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
-  const [location, setLocation] = useState(config?.default_location || config?.locations?.[0] || "");
-  const [chirpsForecast, setChirpsForecast] = useState(null);
-  const [forecastBusy, setForecastBusy] = useState(false);
-
-  useEffect(() => {
-    if (config?.default_location) setLocation(config.default_location);
-  }, [config?.default_location]);
 
   useEffect(() => {
     let cancelled = false;
@@ -94,19 +87,6 @@ export default function PlaceRecord({ config, chosen }) {
   useEffect(() => {
     if (chosen) choose(chosen.gnId);
   }, [chosen]);
-
-  async function loadChirpsForecast() {
-    if (!location) return;
-    setForecastBusy(true);
-    setError(null);
-    try {
-      setChirpsForecast(await api.chirpsForecast(location));
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setForecastBusy(false);
-    }
-  }
 
   return (
       <section id="predict" className="mx-auto max-w-[1280px] px-5 pt-24 sm:px-8">
@@ -160,52 +140,6 @@ export default function PlaceRecord({ config, chosen }) {
               </ul>
             )}
 
-            <div className="mt-6 border-t border-map-border pt-4">
-              <label className="block text-sm font-medium text-ink" htmlFor="rainfall-location">
-                Monthly rainfall outlook (CHIRPS) for a town
-              </label>
-              <div className="mt-2 flex flex-wrap gap-2">
-                <select
-                  id="rainfall-location"
-                  value={location}
-                  onChange={(event) => {
-                    setLocation(event.target.value);
-                    setChirpsForecast(null);
-                  }}
-                  className="min-w-48 flex-1 field rounded-xl px-3 py-2.5 text-sm"
-                >
-                  {(config?.locations || []).map((town) => (
-                    <option key={town} value={town}>{town}</option>
-                  ))}
-                </select>
-                <button
-                  type="button"
-                  onClick={loadChirpsForecast}
-                  disabled={!location || forecastBusy}
-                  className="rounded-xl border border-navy px-4 py-2 text-sm font-semibold text-navy disabled:opacity-60"
-                >
-                  {forecastBusy ? "Loading…" : "Load forecast"}
-                </button>
-              </div>
-              {chirpsForecast && (
-                <div className="mt-3 rounded-lg bg-white/5 p-3 text-xs leading-5 text-ink" aria-live="polite">
-                  <p className="font-semibold text-navy">
-                    {chirpsForecast.location}: {chirpsForecast.forecast_rainfall_mm.toFixed(1)} mm for{" "}
-                    {chirpsForecast.forecast_month}
-                  </p>
-                  <p>{chirpsForecast.notice}</p>
-                  <p className="mt-1 font-semibold text-alert-urgent-ink">
-                    {chirpsForecast.data_status}. CHIRPS archive through{" "}
-                    {chirpsForecast.last_observed_month}; this is not current rainfall.
-                  </p>
-                  <p className="mt-1">
-                    Temporal holdout MAE: {chirpsForecast.validation.model_mae_mm} mm
-                    {" "}vs seasonal-naive {chirpsForecast.validation.seasonal_naive_lag12_mae_mm} mm.
-                  </p>
-                  <p className="mt-1 font-semibold text-alert-urgent-ink">{chirpsForecast.validation_note}</p>
-                </div>
-              )}
-            </div>
           </div>
 
           {/* ---------------- Result ---------------- */}

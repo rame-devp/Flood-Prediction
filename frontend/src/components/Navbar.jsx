@@ -2,8 +2,8 @@ import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 
 const LINKS = [
+  { label: "Rain now", to: "/#live" },
   { label: "3-day forecast", to: "/#forecast" },
-  { label: "2024 floods", to: "/#story" },
   { label: "Safety guide", to: "/#safety" },
   { label: "How it works", to: "/methodology" },
 ];

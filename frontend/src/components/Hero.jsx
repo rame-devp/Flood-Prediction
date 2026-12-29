@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import api from "../api";
 import { daysAhead, headline, worstDay } from "../forecast.js";
 
 /**
@@ -16,10 +15,10 @@ import { daysAhead, headline, worstDay } from "../forecast.js";
  *   off until the visitor turns it on).
  * - Visitors who ask for reduced motion get the still poster frame only.
  *
- * The first screen already says what the AI expects. The live panel loads current rainfall
- * and river flow by itself and refreshes every 15 minutes.
+ * The first screen already says what the AI expects. The live panel shows the rain the satellites
+ * measure now, and the rain and river flow of the last weeks as the AI reads them.
  */
-export default function Hero({ config, live: forecast }) {
+export default function Hero({ config, live }) {
   const sectionRef = useRef(null);
   const stageRef = useRef(null);
   const copyRef = useRef(null);
@@ -33,30 +32,20 @@ export default function Hero({ config, live: forecast }) {
   const locations = config?.locations || [];
   const [chosenTown, setLocation] = useState(null);
   const location = chosenTown || config?.default_location || "";
-  const worst = worstDay(daysAhead(forecast.data));
-  const [live, setLive] = useState({});
-  useEffect(() => {
-    if (!location) return undefined;
-    let current = true;
-    const load = () =>
-      api
-        .currentConditions(location)
-        .then((data) => current && setLive({ data }))
-        .catch(() => current && setLive({ error: true }));
-    setLive({});
-    load();
-    const timer = setInterval(load, 15 * 60 * 1000);
-    return () => {
-      current = false;
-      clearInterval(timer);
-    };
-  }, [location]);
-  const now = live.data;
+  const days = daysAhead(live.data);
+  const worst = worstDay(days);
+  const sky = live.now?.rain; // null when no picture of the last hour is here
+  const falling = sky?.towns[location];
+  const { forecast } = live.data || {};
+  const past = days.length > 0 && forecast.weather[location]?.filter((r) => r.day < forecast.days[0]);
+  const rain = (n) => past && `${Math.round(past.slice(-n).reduce((sum, r) => sum + r.mm, 0))} mm`;
+  const missing = live.now ? "not here yet" : live.error ? "unavailable" : "loading…";
   const readings = [
-    ["Rain now", now && `${now.current_rainfall_mm.toFixed(1)} mm`],
-    ["Rain, last 7 days", now && `${now.rainfall_7d_mm.toFixed(1)} mm (${now.current_scenario.toLowerCase()} for a week here)`],
-    ["Rain, last 30 days", now && `${now.rainfall_30d_mm.toFixed(1)} mm`],
-    ["River flow today", now && (now.river_discharge_m3s == null ? "not available" : `${now.river_discharge_m3s.toFixed(1)} m³/s`)],
+    ["Rain now", falling && `${falling.now.toFixed(1)} mm an hour`],
+    ["Rain today so far", falling && `${falling.today.toFixed(1)} mm`],
+    ["Rain, last 7 days", rain(7)],
+    ["Rain, last 30 days", rain(30)],
+    ["River flow, yesterday", past && `${past.at(-1).river} m³/s`],
   ];
 
   // Respect the visitor's reduced-motion preference, unless they chose to
@@ -239,9 +228,9 @@ export default function Hero({ config, live: forecast }) {
             <em className="text-lilac-bright">water</em> rises.
           </h1>
           <p className="animate-fade-up delay-700 mt-6 max-w-xl text-base leading-7 text-white/80 sm:text-lg">
-            FloodGuard is an AI flood early-warning prototype for Ampara, Batticaloa and
-            Trincomalee. It reads the rain forecast, river flow and the newest satellite
-            picture, then names the villages where flooding is expected, today and in the next three days.
+            FloodGuard is a live AI flood early-warning system for Ampara, Batticaloa and
+            Trincomalee. It watches the rain from space, day and night. When rain starts, the AI predicts
+            again and names the villages where flooding is expected, today and in the next three days.
           </p>
           {worst && (
             <p className="mt-6 text-lg font-semibold text-white sm:text-xl">
@@ -258,13 +247,11 @@ export default function Hero({ config, live: forecast }) {
           </div>
         </div>
 
-        {/* Live weather and river readings from Open-Meteo */}
+        {/* Live rain from the satellites, and the rain and river flow the AI reads */}
         <div className="glass-card animate-fade-up delay-1000 self-end p-6 text-white sm:p-7">
           <div className="flex items-start justify-between gap-3">
             <h2 className="eyebrow !text-white/70">Live conditions</h2>
-            <span className="rounded-full border border-white/15 bg-white/5 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-white/70">
-              Open-Meteo
-            </span>
+            {sky && <span className="text-xs tabular-nums text-white/70">satellite picture of {sky.taken.slice(11)}</span>}
           </div>
 
           <label className="mt-5 block text-xs font-medium text-white/70">
@@ -286,14 +273,13 @@ export default function Hero({ config, live: forecast }) {
             {readings.map(([label, value]) => (
               <div key={label} className="flex items-center justify-between gap-3 border-t border-white/10 pt-3">
                 <dt className="text-white/60">{label}</dt>
-                <dd className="font-semibold">{value || (live.error ? "unavailable" : "loading…")}</dd>
+                <dd className="text-right font-semibold tabular-nums">{value || missing}</dd>
               </div>
             ))}
           </dl>
           <p className="mt-5 border-t border-white/10 pt-3 text-[11px] italic leading-4 text-white/55">
-            {live.error
-              ? "Could not reach Open-Meteo. Check the internet connection."
-              : `${now ? `Updated ${now.observation_time_local.replace("T", " ")} (Sri Lanka). ` : ""}Weather-model estimates, not gauge readings.`}
+            Rain now and today is measured by satellite. Earlier rain joins the satellites with a weather model (Open-Meteo).
+            River flow is modelled (GloFAS).
           </p>
         </div>
       </div>

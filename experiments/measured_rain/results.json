@@ -1,0 +1,222 @@
+{
+ "seasons": [
+  "November-December 2025",
+  "December 2026"
+ ],
+ "dates": 13,
+ "village_dates": 8402,
+ "flooded": 1012,
+ "redraws": 300,
+ "results": [
+  {
+   "days_ahead": 1,
+   "made": "morning",
+   "model_alone": {
+    "village_dates": 8402,
+    "flooded": 1012,
+    "found": 551,
+    "missed": 461,
+    "false_alarms": 420,
+    "found_share": 0.544,
+    "false_alarm_share": 0.433,
+    "expected": 391,
+    "expected_flooded": 268,
+    "csi": 0.385,
+    "f1_macro": 0.565,
+    "flood_auc": 0.902,
+    "pr_auc": 0.571
+   },
+   "with_satellites": {
+    "village_dates": 8402,
+    "flooded": 1012,
+    "found": 539,
+    "missed": 473,
+    "false_alarms": 389,
+    "found_share": 0.533,
+    "false_alarm_share": 0.419,
+    "expected": 378,
+    "expected_flooded": 269,
+    "csi": 0.385,
+    "f1_macro": 0.566,
+    "flood_auc": 0.901,
+    "pr_auc": 0.58
+   },
+   "better_in": 0.74
+  },
+  {
+   "days_ahead": 1,
+   "made": "evening",
+   "model_alone": {
+    "village_dates": 8402,
+    "flooded": 1012,
+    "found": 555,
+    "missed": 457,
+    "false_alarms": 413,
+    "found_share": 0.548,
+    "false_alarm_share": 0.427,
+    "expected": 395,
+    "expected_flooded": 270,
+    "csi": 0.389,
+    "f1_macro": 0.573,
+    "flood_auc": 0.907,
+    "pr_auc": 0.575
+   },
+   "with_satellites": {
+    "village_dates": 8402,
+    "flooded": 1012,
+    "found": 534,
+    "missed": 478,
+    "false_alarms": 351,
+    "found_share": 0.528,
+    "false_alarm_share": 0.397,
+    "expected": 363,
+    "expected_flooded": 255,
+    "csi": 0.392,
+    "f1_macro": 0.571,
+    "flood_auc": 0.911,
+    "pr_auc": 0.593
+   },
+   "better_in": 0.94
+  },
+  {
+   "days_ahead": 2,
+   "made": "morning",
+   "model_alone": {
+    "village_dates": 8402,
+    "flooded": 1012,
+    "found": 555,
+    "missed": 457,
+    "false_alarms": 453,
+    "found_share": 0.548,
+    "false_alarm_share": 0.449,
+    "expected": 373,
+    "expected_flooded": 260,
+    "csi": 0.379,
+    "f1_macro": 0.549,
+    "flood_auc": 0.891,
+    "pr_auc": 0.565
+   },
+   "with_satellites": {
+    "village_dates": 8402,
+    "flooded": 1012,
+    "found": 544,
+    "missed": 468,
+    "false_alarms": 438,
+    "found_share": 0.538,
+    "false_alarm_share": 0.446,
+    "expected": 362,
+    "expected_flooded": 253,
+    "csi": 0.375,
+    "f1_macro": 0.549,
+    "flood_auc": 0.89,
+    "pr_auc": 0.566
+   },
+   "better_in": 0.54
+  },
+  {
+   "days_ahead": 2,
+   "made": "evening",
+   "model_alone": {
+    "village_dates": 8402,
+    "flooded": 1012,
+    "found": 565,
+    "missed": 447,
+    "false_alarms": 456,
+    "found_share": 0.558,
+    "false_alarm_share": 0.447,
+    "expected": 389,
+    "expected_flooded": 269,
+    "csi": 0.385,
+    "f1_macro": 0.56,
+    "flood_auc": 0.897,
+    "pr_auc": 0.566
+   },
+   "with_satellites": {
+    "village_dates": 8402,
+    "flooded": 1012,
+    "found": 548,
+    "missed": 464,
+    "false_alarms": 437,
+    "found_share": 0.542,
+    "false_alarm_share": 0.444,
+    "expected": 364,
+    "expected_flooded": 255,
+    "csi": 0.378,
+    "f1_macro": 0.554,
+    "flood_auc": 0.895,
+    "pr_auc": 0.571
+   },
+   "better_in": 0.6
+  },
+  {
+   "days_ahead": 3,
+   "made": "morning",
+   "model_alone": {
+    "village_dates": 8402,
+    "flooded": 1012,
+    "found": 501,
+    "missed": 511,
+    "false_alarms": 475,
+    "found_share": 0.495,
+    "false_alarm_share": 0.487,
+    "expected": 331,
+    "expected_flooded": 215,
+    "csi": 0.337,
+    "f1_macro": 0.528,
+    "flood_auc": 0.876,
+    "pr_auc": 0.525
+   },
+   "with_satellites": {
+    "village_dates": 8402,
+    "flooded": 1012,
+    "found": 500,
+    "missed": 512,
+    "false_alarms": 460,
+    "found_share": 0.494,
+    "false_alarm_share": 0.479,
+    "expected": 314,
+    "expected_flooded": 212,
+    "csi": 0.34,
+    "f1_macro": 0.526,
+    "flood_auc": 0.875,
+    "pr_auc": 0.525
+   },
+   "better_in": 0.53
+  },
+  {
+   "days_ahead": 3,
+   "made": "evening",
+   "model_alone": {
+    "village_dates": 8402,
+    "flooded": 1012,
+    "found": 528,
+    "missed": 484,
+    "false_alarms": 491,
+    "found_share": 0.522,
+    "false_alarm_share": 0.482,
+    "expected": 354,
+    "expected_flooded": 236,
+    "csi": 0.351,
+    "f1_macro": 0.536,
+    "flood_auc": 0.882,
+    "pr_auc": 0.543
+   },
+   "with_satellites": {
+    "village_dates": 8402,
+    "flooded": 1012,
+    "found": 517,
+    "missed": 495,
+    "false_alarms": 476,
+    "found_share": 0.511,
+    "false_alarm_share": 0.479,
+    "expected": 335,
+    "expected_flooded": 228,
+    "csi": 0.347,
+    "f1_macro": 0.532,
+    "flood_auc": 0.879,
+    "pr_auc": 0.539
+   },
+   "better_in": 0.36
+  }
+ ]
+}

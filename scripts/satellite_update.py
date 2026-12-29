@@ -64,7 +64,7 @@ def update() -> pd.DataFrame:
                 wet |= flooded
         n_seen = np.bincount(ids[seen & (ids > 0)], minlength=int(ids.max()) + 1)
         n_wet = np.bincount(ids[wet & (ids > 0)], minlength=len(n_seen))
-        villages = np.nonzero(n_seen)[0]
+        villages = np.nonzero(n_seen)[0] if n_seen.any() else np.array([0])  # an empty row remembers a pass beside our villages
         new = pd.DataFrame({"date": day, "gn_id": villages, "observed_cells": n_seen[villages],
                             "flooded_cells": n_wet[villages], "scenes": len(group)})
         saved = pd.concat([saved[saved["date"] != day], new]).sort_values(["date", "gn_id"])

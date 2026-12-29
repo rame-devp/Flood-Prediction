@@ -1,4 +1,4 @@
-# FloodGuard research prototype - dependencies
+# FloodGuard - dependencies
 # Version pins match the versions verified working on this machine's
 # Python 3.12 during Phase 0 inspection (2026-10-13); ML libraries added
 # 2026-11-01 for the proposal-aligned models.

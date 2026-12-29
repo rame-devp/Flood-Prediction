@@ -116,13 +116,22 @@ def test_site_answers_before_the_first_forecast_and_after(tmp_path, monkeypatch)
     assert {"1_days_ahead", "2_days_ahead", "3_days_ahead", "simple_guess"} <= set(body["test"]["all"])
     (tmp_path / "forecast_2026-12-25.json").write_text(json.dumps({"counts": [{"day": "2026-12-25", "High": 12}]}))
     assert client.get("/api/village-forecast").json()["forecast"] is None  # the old format would read as "no flooding"
-    for day in ("2026-12-27", "2026-12-28"):
-        (tmp_path / f"forecast_{day}.json").write_text(json.dumps({"counts": [{"day": day, "expected": 3}]}))
-    assert client.get("/api/village-forecast").json()["forecast"]["counts"][0]["day"] == "2026-12-28"
+    for day in ("2026-12-29", "2026-12-30"):
+        (tmp_path / f"forecast_{day}.json").write_text(json.dumps({"counts": [{"day": day, "expected": 3}], "weather": {}}))
+    assert client.get("/api/village-forecast").json()["forecast"]["counts"][0]["day"] == "2026-12-30"
 
 
 def test_a_failed_update_is_reported_and_the_old_forecast_stays(monkeypatch):
     monkeypatch.setattr(forecast, "SCRIPT", forecast.SCRIPT.with_name("no_such_script.py"))
+    assert forecast.run_once() is False
+    assert forecast.status["updating"] is False and "failed" in forecast.status["problem"]
+
+
+def test_a_stuck_update_is_stopped(tmp_path, monkeypatch):
+    (tmp_path / "stuck.py").write_text("import time; time.sleep(60)")
+    monkeypatch.setattr(forecast, "SCRIPT", tmp_path / "stuck.py")
+    monkeypatch.setattr(forecast, "STUCK", 0.5)
+    monkeypatch.setattr(forecast, "status", {"updating": False, "problem": None})
     assert forecast.run_once() is False
     assert forecast.status["updating"] is False and "failed" in forecast.status["problem"]
 

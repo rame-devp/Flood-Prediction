@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import api from "../api.js";
+import Factors from "./Factors.jsx";
 import HazardMap from "./HazardMap.jsx";
 import { STATUS, daysAhead, headline, longDate, monthYear, percent, shortDate, worstDay } from "../forecast.js";
 
@@ -106,7 +107,7 @@ function RainBars({ rain, town, today }) {
   );
 }
 
-function VillageDetail({ place, village, days, picked, rain, today, onBack, onOpenRecord }) {
+function VillageDetail({ place, village, days, picked, weather, today, onBack, onOpenRecord }) {
   const heading = useRef(null);
   useEffect(() => heading.current.focus(), [place.gn_id]); // also scrolls to it when it is off screen
   const now = village?.days[picked.index];
@@ -182,7 +183,8 @@ function VillageDetail({ place, village, days, picked, rain, today, onBack, onOp
             </div>
           </div>
 
-          <RainBars rain={rain} town={village.town} today={today} />
+          <RainBars rain={weather.slice(-11)} town={village.town} today={today} />
+          <Factors village={village} weather={weather} day={picked.day} />
         </>
       )}
 
@@ -293,7 +295,7 @@ function Trust({ test, past }) {
 function Waiting({ data, error }) {
   let text = "Loading the forecast…";
   if (error && !data) text = `The forecast could not load. ${error}`;
-  else if (data?.updating) text = "The AI is making a new forecast. This takes about a minute, and it will appear here by itself.";
+  else if (data?.updating) text = "The AI is making a new forecast. This takes one to two minutes, and it will appear here by itself.";
   else if (data)
     text = [
       data.forecast ? `The last forecast, from ${longDate(data.forecast.days[0])}, is out of date.` : "There is no forecast yet.",
@@ -377,8 +379,10 @@ export default function EarlyWarning({ live, onOpenRecord }) {
             {areas.length > 0 &&
               `Most of these villages are in ${areas.length > 1 ? `${areas.slice(0, -1).join(", ")} and ${areas.at(-1)}` : areas[0]}. `}
             The AI made this forecast {madeDay === data.today ? "today" : `on ${longDate(madeDay)}`} at{" "}
-            {made.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })} from the rain forecast, river flow and the
-            satellite picture of {longDate(forecast.latest_satellite_picture)}. It makes a new one every 3 hours.
+            {made.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })} from{" "}
+            {forecast.rain_measured_until && `the rain measured up to ${forecast.rain_measured_until.slice(11)}, `}the rain
+            forecast, river flow and the flood picture of {longDate(forecast.latest_satellite_picture)}. It makes a new one every
+            3 hours, every 30 minutes while it rains, and at once when rain starts.
           </p>
           {data.updating && <p role="status" className="mt-2 text-sm text-muted">Updating now…</p>}
           {data.problem && !data.updating && (
@@ -415,9 +419,9 @@ export default function EarlyWarning({ live, onOpenRecord }) {
           </div>
 
           <div className="mt-8 grid gap-8 lg:grid-cols-[1.15fr_1fr]">
-            <div className="order-2 min-w-0 lg:order-1">
+            <div className="order-2 min-w-0 lg:sticky lg:top-24 lg:order-1 lg:self-start">
               {mapError && <p role="alert" className="mb-3 text-sm text-danger">The village map could not load. Reload the page to try again.</p>}
-              <HazardMap shapes={shapes} outlook={outlook} selectedId={place?.gn_id} onSelect={pick} />
+              <HazardMap shapes={shapes} outlook={outlook} rain={live.now?.rain} selectedId={place?.gn_id} onSelect={pick} />
             </div>
 
             <div id="villages" className="order-1 min-w-0 lg:order-2">
@@ -448,7 +452,7 @@ export default function EarlyWarning({ live, onOpenRecord }) {
                     village={forecast.villages.find((v) => v.gn_id === place.gn_id)}
                     days={days}
                     picked={picked}
-                    rain={forecast.rain[forecast.villages.find((v) => v.gn_id === place.gn_id)?.town]}
+                    weather={forecast.weather[forecast.villages.find((v) => v.gn_id === place.gn_id)?.town]}
                     today={data.today}
                     onBack={() => setPlace(null)}
                     onOpenRecord={onOpenRecord}

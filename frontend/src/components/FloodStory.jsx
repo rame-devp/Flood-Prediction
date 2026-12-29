@@ -152,6 +152,11 @@ export default function FloodStory() {
     api.researchSummary().then(setSummary).catch(() => setSummary(null));
   }, []);
 
+  // the section grows when its data arrives, so a link to #story has to land again
+  useEffect(() => {
+    if (story && window.location.hash === "#story") document.getElementById("story").scrollIntoView({ behavior: "instant" });
+  }, [story]);
+
   const flowNse = useMemo(() => story?.nse_by_lead_day?.["discharge_m3s|Bi-LSTM"] || [], [story]);
   const persistNse = story?.nse_by_lead_day?.["discharge_m3s|Persistence baseline"] || [];
   const rainNse = story?.nse_by_lead_day?.["rainfall_mm|Bi-LSTM"] || [];
@@ -159,15 +164,15 @@ export default function FloodStory() {
 
   if (error) {
     return (
-      <section id="story" className="mx-auto max-w-[1200px] px-5 py-24 sm:px-8">
+      <section id="story" className="mt-16">
         <p className="text-sm text-muted">The flood story needs the forecast results: {error}</p>
       </section>
     );
   }
 
   return (
-    <section id="story" className="relative mx-auto max-w-[1280px] px-5 pb-10 pt-24 sm:px-8 sm:pt-32">
-      <h2 className="font-display max-w-4xl text-[2.6rem] leading-[1.02] text-navy sm:text-[4rem]">
+    <section id="story" className="mt-20">
+      <h2 className="font-display max-w-4xl text-balance text-[2.2rem] leading-[1.05] text-navy sm:text-[3rem]">
         Batticaloa, January 2024. Three days of rain, one river rising.
       </h2>
       <p className="mt-6 max-w-2xl text-base leading-7 text-ink/80">

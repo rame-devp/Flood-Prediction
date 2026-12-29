@@ -1,23 +1,24 @@
 # FloodGuard: AI flood early warning for Eastern Sri Lanka
 
-FloodGuard names the villages of Ampara, Batticaloa and Trincomalee where flooding is expected
-today and in the next three days, with the chance. It is a research prototype by team InnovateNexus
-(HDIT), registered as *AI-Based Flood Hazard Detection and Severity Classification in Eastern
-Sri Lanka: A Hybrid Spatial–Temporal Machine Learning and Deep Learning Framework*.
+FloodGuard watches the rain over Ampara, Batticaloa and Trincomalee and names the villages where
+flooding is expected today and in the next three days, with the chance. When rain starts, the AI
+predicts again and sends an alert. Built by team InnovateNexus (HDIT), registered as *AI-Based Flood
+Hazard Detection and Severity Classification in Eastern Sri Lanka: A Hybrid Spatial–Temporal Machine
+Learning and Deep Learning Framework*.
 
-> **Student prototype, not an official warning.** Official warnings come from the Disaster
-> Management Centre: call **117**. The data is observed by satellite, measured, or modelled from
-> real weather; none of it is synthetic. Using this in a real emergency would first need testing
-> with, and approval from, the authorities (proposal Section 12.7).
+> **Not an official warning.** Official warnings come from the Disaster Management Centre: call
+> **117**. The data is observed by satellite, measured, or modelled from real weather; none of it is
+> synthetic. Before anyone uses this system to decide about evacuation, the Disaster Management
+> Centre must check and approve it (proposal Section 12.7).
 
-![The 3-day forecast on 27 December 2026](docs/screenshots/forecast.jpg)
+![The site on 29 December 2026: the rain now and the days ahead](docs/screenshots/home.jpg)
 
 ## At a glance
 
 | | |
 |---|---|
-| **What it does** | Forecasts flooding for 764 villages (GN divisions), today and 3 days ahead, and shows each village's flood record since 2015 |
-| **Runs by itself** | One double-click. New satellite pictures, rain, river flow and forecasts load every 3 hours |
+| **What it does** | Measures the rain falling now, forecasts flooding for 764 villages (GN divisions), today and 3 days ahead, sends alerts, and shows each village's flood record since 2015 |
+| **Runs by itself** | One double-click. A new rain picture every 10 minutes; a new forecast at the start, every 3 hours, every 30 minutes while it rains, and at once when rain starts |
 | **AI model** | A hybrid: machine learning (LightGBM) averaged with deep learning (Bi-LSTM for the weather, dense layers for the land) |
 | **Learned from** | 12 years of satellite flood pictures (to 22 December 2026), daily rain and river flow, 35 land factors |
 | **How good** | 3 days ahead it warned 46% of flooded villages; 47% of its warnings were false alarms. In December 2026: 76% and 62% |
@@ -29,9 +30,9 @@ Sri Lanka: A Hybrid Spatial–Temporal Machine Learning and Deep Learning Framew
 3.12, Node.js and internet), then the browser opens at http://127.0.0.1:8000.
 Keep the black window open; closing it stops the site.
 
-The forecast makes itself: the first one is ready about a minute after the start, then a
-new one follows every 3 hours. No API keys are needed. Without internet the site still opens
-and shows the last saved forecast, with the time it was made.
+Everything live starts by itself. The first forecast is ready one to two minutes after the start.
+No API keys are needed. Without internet the site still opens and shows the last saved forecast,
+with the time it was made.
 
 To run it by hand instead, in PowerShell from the project folder:
 
@@ -41,17 +42,52 @@ To run it by hand instead, in PowerShell from the project folder:
 
 `.\run.bat` starts the Streamlit research dashboard.
 
+## Alerts
+
+![The rain in each district now, and the newest alerts, on 29 December 2026](docs/screenshots/rain-and-alerts.jpg)
+
+After every forecast the system looks for what is new (`backend/alerts.py`): rain that has just started
+in a district, with the AI's answer to it, and villages where flooding is newly expected. Rain has
+started when at least 5% of a district's villages get 1 mm an hour or more, after 6 hours without that.
+An alert usually comes about 25 minutes after the first rain, at the latest after about 40: up to 10 until
+the next satellite picture, 15 to 20 until it arrives, and one to two for the forecast.
+
+**On the site** new alerts pop up by themselves. **Turn on alerts** also sends browser notifications,
+for the whole East or one district, while the page is open.
+
+**On phones**, once the team has connected a Telegram channel. It takes about five minutes, once:
+
+1. In Telegram, write `/newbot` to **@BotFather**, give the bot a name, and copy the token it answers with.
+2. Make a new **private** channel for the team and the panel, and add the bot as an administrator.
+   Then post any message in the channel.
+3. In PowerShell, in the project folder, run the command below. It makes the file `.env`. Open it, write
+   the token after `TELEGRAM_BOT_TOKEN=` and save.
+4. Run the command again: it shows your channel's number. Write it after `TELEGRAM_CHAT=` and save.
+5. Run it a third time: a test message arrives in the channel. From now on every alert does.
+
+```powershell
+.\.venv\Scripts\python.exe -m backend.alerts
+```
+
+The token is a password: `.env` stays on this computer and never goes to GitHub. Keep the channel
+private until the Disaster Management Centre agrees to public alerts. Some networks, such as a campus
+Wi-Fi with a strict firewall, block Telegram and the street map behind the villages. A phone hotspot
+works.
+
 ## How a forecast is made
 
-1. The site starts `scripts/live_forecast.py` by itself (`backend/forecast.py`).
+1. The site watches the rain and starts `scripts/live_forecast.py` by itself (`backend/forecast.py`).
 2. `scripts/satellite_update.py` adds new Sentinel-1 flood pictures from Copernicus.
-3. The last 30 days of rain and river flow, and the rain forecast, come from Open-Meteo.
+3. The last 30 days of rain and river flow, and the rain forecast, come from Open-Meteo. For the last
+   8 days the rain is averaged with what the weather satellites measured (`core/rain.py`).
 4. Both models look at every village and day (`core/hybrid.py`); their answers are averaged.
 5. The result is the **chance** that at least 5% of the village's land goes under water. From 50%
    the site says **flooding expected**, from 25% **on alert**, below that **no flooding expected**.
    The **level** is the size of the flood: Medium 5–25% of the land, High 25% or more.
 6. When the next satellite picture arrives, earlier forecasts are checked against it, and the
    score is shown on the site.
+
+![The 3-day forecast on 27 December 2026](docs/screenshots/forecast.jpg)
 
 ![One village: is flooding expected, the level, the chance and what to do](docs/screenshots/village.jpg)
 
@@ -88,10 +124,37 @@ The models compared on the same days (2024–2026), using the weather that reall
 | Bi-LSTM on weather alone | 0.101 | 0.000 | 0.805 | 0.329 |
 | Simple guess | 0.146 | 0.220 | 0.636 | 0.481 |
 
+**Does the rain measured by satellite help?** A little, for the next day. The floods of November–December
+2025 and December 2026 were forecast again (13 satellite dates, 1,012 flooded villages) by models that
+had learned only from the years before. In the evening, for the next day, false alarms fell from 413 to
+351 and the floods caught from 555 to 534. Two and three days ahead it made no real difference. The site
+uses it because it also sees rain that the weather model missed: at three weather stations, on 26 days of
+December 2026, the satellites followed the rain gauges better (correlation 0.88 against 0.70).
+
 The hybrid was chosen on 2019–2023, where it scored best. On these years LightGBM alone is just as
 good: gaps of about 0.02 or less can be luck. Accuracy is left out on purpose: 97.5% of
 the cases are dry, so a model that always says "no flood" would score 97.5%. All nine models:
 `experiments/real_hybrid/model_comparison.csv`, or the site's **How it works** page.
+
+## The 13 factors
+
+The AI reads all 13 for every village, and the site shows their values when you click one.
+
+| Factor | From | |
+|---|---|---|
+| Rain of the last 7 days, rain of the last 30 days | NOAA weather satellites and Open-Meteo | live |
+| Past floods | Every Sentinel-1 flood picture since 2015 (Copernicus) | live |
+| Elevation; drainage (height above the nearest stream, distance to it, wetness index) | Copernicus DEM | the land |
+| Distance to river; roads (distance and density: no record of road quality exists) | OpenStreetMap | the land |
+| Land cover, built-up area | ESA WorldCover | the land |
+| Soil type | SoilGrids | the land |
+| Plant cover (NDVI), surface water (NDWI) | Sentinel-2 | the land |
+| Population density | WorldPop | the land |
+
+It also reads river flow, the newest satellite pictures of the village and its neighbours, the time of
+year, and more facts about the land, such as slope: 35 land factors in all.
+
+![The 13 factors of one village, as the site shows them](docs/screenshots/factors.jpg)
 
 ## Who did what
 
@@ -105,6 +168,7 @@ the review and testing of the results, and the presentations.
 |---|---|---|
 | Copernicus GFM flood extent, 3,438 Sentinel-1 scenes, 2015–2026 | Satellite-observed (the flood labels) | `data/real/gfm_gn_observations.csv`, `data/real/gfm_gn_flood_events.csv` |
 | Copernicus DEM, ESA WorldCover, WorldPop, SoilGrids, CHIRPS grids, Sentinel-2, OpenStreetMap | 35 factors per 100 m cell | `data/real/eastern_sl_real_training.csv` |
+| NOAA Enterprise Rain Rate: rain every 10 minutes, 2 km, from weather satellites (Himawari over Sri Lanka) | Satellite-measured, live | `data/live/rain/` (last 8 days, not in git), `data/daily/satellite_daily_rainfall.csv` (two flood seasons, for the test) |
 | Open-Meteo daily rainfall, 6 towns, and the rain forecasts issued 1–3 days ahead since 2024 | **Weather-model estimates** | `data/daily/openmeteo_daily_rainfall.csv`, `data/daily/openmeteo_rain_forecasts.csv` |
 | GloFAS daily river discharge, 6 towns and the Mahaweli at Manampitiya (Open-Meteo Flood API) | **Modelled** from real weather; stands in for gauge water level | `data/daily/glofas_daily_discharge.csv`, `data/daily/mahaweli_upstream_discharge.csv` |
 | CHIRPS v2.0 daily rainfall, 6 towns (NASA SERVIR ClimateSERV) | Satellite + station | `data/daily/chirps_daily_rainfall.csv` |
@@ -129,6 +193,8 @@ Only needed to change the models. The trained ones are in the repository.
 .\.venv\Scripts\python.exe scripts\train_temporal_lstm.py
 # 4. The early-warning hybrid
 .\.venv\Scripts\python.exe scripts\train_real_hybrid.py
+# 5. Test: does the rain measured by satellite help?
+.\.venv\Scripts\python.exe scripts\check_measured_rain.py
 ```
 
 | Proposal item | Where |
@@ -136,9 +202,10 @@ Only needed to change the models. The trained ones are in the repository.
 | Machine learning (LR, Random Forest, LightGBM, XGBoost) and ANN, hold-outs, SHAP | `scripts/train_real_severity.py` → `experiments/real_severity/` |
 | Deep learning: LSTM / Bi-LSTM, temporal and leave-one-town-out hold-outs | `scripts/train_temporal_lstm.py` → `experiments/temporal_lstm/` |
 | Hybrid spatial–temporal model | `scripts/train_real_hybrid.py` → `experiments/real_hybrid/` |
+| Test of the rain measured by satellite | `scripts/check_measured_rain.py` → `experiments/measured_rain/` |
 | Metrics | `core/evaluation.py` |
 | Streamlit dashboard | `app.py` |
-| Website and live forecast | `backend/`, `frontend/`, `scripts/live_forecast.py` |
+| Website, live rain, forecast and alerts | `backend/`, `frontend/`, `core/rain.py`, `scripts/live_forecast.py` |
 
 ## Other results
 
@@ -155,8 +222,10 @@ Full numbers: `experiments/*/metrics.json`.
 ## Changes from the proposal
 
 - **A live early warning.** The proposal aims at a dashboard "to support early-warning" and lists
-  real-time rain and river data as future work (Section 18.2). That step is now built, still as a
-  research prototype (Section 12.7).
+  real-time rain and river data as future work (Section 18.2). That step is now built and running.
+- **No longer labelled a research prototype**, as Section 12.7 planned, because it now runs live on real
+  data. The rest of that section stands: every page says it is not an official warning, the error rates
+  are published, and using it for evacuation needs checks and approval by the Disaster Management Centre.
 - **No synthetic data.** The Kaggle dataset named in the proposal marks every row
   as synthetic, so it was removed and replaced with the sources above.
 - **Severity** is defined by the share of a village's land under water (forecast) or by how often a
@@ -164,8 +233,8 @@ Full numbers: `experiments/*/metrics.json`.
 - **Hybrid.** The proposal's stacking model was built and tested; the average of LightGBM and the
   two-branch network scored higher.
 - **Dynamic data.** No Department of Meteorology, Irrigation Department or
-  Disaster Management Centre records were obtained. Rain comes from CHIRPS and Open-Meteo,
-  and GloFAS modelled discharge stands in for water level.
+  Disaster Management Centre records were obtained. Rain comes from CHIRPS, Open-Meteo and weather
+  satellites (NOAA), and GloFAS modelled discharge stands in for water level.
 - **Lead times.** 1–3 days, as proposed.
 - **Basin.** No basin boundary was available; six towns represent the three
   districts.
@@ -178,7 +247,9 @@ Full numbers: `experiments/*/metrics.json`.
 - The radar sees a village only every 5–12 days, and not under dense vegetation or in towns, so 337
   of the 1,101 GN divisions get no forecast.
 - It says how much land may be under water, not how deep.
-- Rain and river flow are model estimates for the nearest of six towns, not gauge readings.
+- For the AI, a village has the rain and river flow of the nearest of six towns. Rain is measured by
+  satellite or modelled, river flow is modelled; neither is a gauge reading.
+- It watches only while the site runs on a computer with internet.
 - Nobody has checked the forecasts in the field yet.
 
 More: [data card](data/real/DATA_CARD.md).

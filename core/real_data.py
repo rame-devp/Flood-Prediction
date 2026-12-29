@@ -39,8 +39,8 @@ LIMITATIONS = [
     "The live forecast says how much of a village's land is likely to be under water, not how deep the water is.",
     "The live forecast leans to caution: more than half of its warnings turn out to be false alarms.",
     "Villages in dense towns or forest get no AI forecast, because the radar cannot see flooding there.",
-    "Rain and river flow are weather-model estimates for the nearest of six towns, not gauge readings.",
-    "This is an early-warning prototype by students, not an official warning. Follow the Disaster Management Centre (117).",
+    "Rain is measured by weather satellites and forecast by weather models, and river flow is modelled. None of them are gauge readings.",
+    "This is not an official warning. Before anyone uses it to decide about evacuation, the Disaster Management Centre (117) must check and approve it.",
 ]
 
 
@@ -81,6 +81,11 @@ def metrics() -> dict:
 @lru_cache(maxsize=1)
 def profiles() -> pd.DataFrame:
     return pd.read_csv(_require(WEB / "gn_profiles.csv"))
+
+
+def spoken_name(name: str, ds_division: str) -> str:
+    """The village as a person would say it: 51 of the 1,027 have only a code in the official boundary data."""
+    return f"an unnamed village in {ds_division}" if name.startswith("Unnamed") else name
 
 
 @lru_cache(maxsize=1)

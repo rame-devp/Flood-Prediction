@@ -46,7 +46,9 @@ async function request(path, options = {}) {
 
 export const api = {
   config: () => request("/api/config"),
+  live: () => request("/api/live"),
   villageForecast: () => request("/api/village-forecast"),
+  villageFactors: (gnId) => request(`/api/village-factors/${encodeURIComponent(gnId)}`),
   metrics: () => request("/api/metrics"),
   featureImportance: () => request("/api/feature-importance"),
   districtSummary: () => request("/api/district-summary"),
@@ -54,12 +56,8 @@ export const api = {
   place: (gnId) => request(`/api/places/${encodeURIComponent(gnId)}`),
   hazardMap: () => request("/api/hazard-map"),
   methodology: () => request("/api/methodology"),
-  currentConditions: (location) =>
-    request(`/api/current-conditions/${encodeURIComponent(location)}`),
   floodStory: () => request("/api/flood-story"),
   researchSummary: () => request("/api/research-summary"),
-  chirpsForecast: (location) =>
-    request(`/api/chirps-forecast/${encodeURIComponent(location)}`),
 };
 
 export default api;

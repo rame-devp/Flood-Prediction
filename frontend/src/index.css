@@ -57,7 +57,7 @@
 }
 
 @layer base {
-  html { scroll-behavior: smooth; background: var(--color-storm); }
+  html { scroll-behavior: smooth; background: var(--color-storm); color-scheme: dark; }
 
   body {
     font-family: var(--font-sans);
@@ -89,7 +89,6 @@
 
   ::selection { background: rgba(201, 167, 232, 0.35); color: #fff; }
 
-  select, input, textarea { color-scheme: dark; }
   option { background: #15171f; color: #e7e4ef; }
 
   :focus-visible {

@@ -4,6 +4,8 @@ Endpoints
 ---------
 GET  /api/config                 - towns, notice text, metadata
 GET  /api/village-forecast       - AI flood forecast per village, today + 3 days (updates itself)
+GET  /api/live                   - rain falling now (satellites), the latest alerts, time of the newest forecast
+GET  /api/village-factors/{id}   - the land factors the AI reads for one village
 GET  /api/current-conditions/{t} - Open-Meteo rainfall + GloFAS discharge (context only)
 GET  /api/chirps-forecast/{t}    - archived CHIRPS rainfall-only forecast and diagnostics
 GET  /api/places                 - every GN division in the real dataset (for search)
@@ -16,8 +18,8 @@ GET  /api/flood-story            - real Jan 2024 rainfall/discharge with Bi-LSTM
 GET  /api/research-summary       - headline model results
 GET  /api/methodology            - metrics, data sources, pipeline, limits, references
 
-Starting the server also starts the live forecast (backend/forecast.py): it runs
-scripts/live_forecast.py at once and then every 3 hours.
+Starting the server also starts the live system (backend/forecast.py): it watches the rain, runs
+scripts/live_forecast.py at once, every 3 hours and more often in rain, and sends the alerts.
 
 Honesty rules enforced here:
   * every response carries the "not an official warning" notice
@@ -35,14 +37,14 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from backend import forecast, weather
+from backend import alerts, forecast, weather
 from core import data as data_layer
 from core import chirps_forecast
 from core import real_data
 from core import research_results
 
 NOTICE = (
-    "AI prototype by students. Not an official warning. "
+    "Live AI early warning, built by students. Not an official warning. "
     "In danger, call 117 (Disaster Management Centre)."
 )
 
@@ -68,7 +70,7 @@ def create_app() -> FastAPI:
 
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=["*"],  # demo project, local use only
+        allow_origins=["*"],  # the site runs on this computer only, and has nothing private to read
         allow_credentials=False,
         allow_methods=["*"],
         allow_headers=["*"],
@@ -102,6 +104,21 @@ def create_app() -> FastAPI:
         """The newest saved forecast (null until the first one is ready) and how the model did in testing."""
         return {"notice": NOTICE, **forecast.status, "today": date.today().isoformat(),
                 "forecast": forecast.latest(), "test": forecast.test_scores()}
+
+    @app.get("/api/live")
+    def get_live() -> dict[str, Any]:
+        """Asked for every half minute by the open page, so it stays small."""
+        made = forecast.latest()
+        return {"notice": NOTICE, **forecast.status, "today": date.today().isoformat(), "rain": forecast.rain_now(),
+                "forecast_made": made and made["issued_at"], "alerts": alerts.recent()[:12],
+                "phones_connected": alerts.phones_connected()}
+
+    @app.get("/api/village-factors/{gn_id}")
+    def get_village_factors(gn_id: int) -> dict[str, Any]:
+        found = forecast.land_factors(gn_id)
+        if found is None:
+            raise HTTPException(status_code=404, detail=f"The AI makes no forecast for GN division {gn_id}.")
+        return found
 
     # -----------------------------------------------------------------
     # /api/current-conditions/{location}  (Open-Meteo, no API key)
@@ -225,7 +242,8 @@ def create_app() -> FastAPI:
                 {"group": "Population", "source": "WorldPop 2024, 100 m", "licence": "CC BY 4.0"},
                 {"group": "Roads, hospitals, rivers", "source": "OpenStreetMap via Overpass API", "licence": "ODbL"},
                 {"group": "Boundaries", "source": "Survey Department of Sri Lanka (HDX COD-AB): 3 districts, DS and GN divisions", "licence": "CC BY-IGO"},
-                {"group": "Live rain, rain forecast and river flow", "source": "Open-Meteo weather-model rainfall and GloFAS modelled river discharge, updated every 3 hours", "licence": "CC BY 4.0"},
+                {"group": "Rain falling now", "source": "NOAA Enterprise Rain Rate, joined from weather satellites (Himawari over Sri Lanka): a new picture every 10 minutes, 2 km", "licence": "Open data (NOAA)"},
+                {"group": "Rain forecast and river flow", "source": "Open-Meteo weather-model rainfall and GloFAS modelled river discharge, with every new forecast", "licence": "CC BY 4.0"},
             ],
             "result_images": sorted(p.name for p in real_data.RESULTS.glob("*.png")),
             "pipeline": [
@@ -248,8 +266,10 @@ def create_app() -> FastAPI:
                  "script": "scripts/train_real_hybrid.py", "status": "done",
                  "note": "Each year was predicted by models that knew only earlier years: chosen on 2019-2023, tested on 2024 onward with the rain forecasts that were really available 1-3 days ahead. The live models then learned from every picture."},
                 {"step": 12, "name": "New satellite pictures, added by themselves", "script": "scripts/satellite_update.py", "status": "live"},
-                {"step": 13, "name": "Village flood forecast for today and the next 3 days", "script": "scripts/live_forecast.py", "status": "live",
-                 "note": "Runs when the site starts and every 3 hours. Earlier forecasts are checked against each new satellite picture."},
+                {"step": 13, "name": "Rain measured by weather satellites, read every 10 minutes", "script": "core/rain.py", "status": "live"},
+                {"step": 14, "name": "Village flood forecast for today and the next 3 days", "script": "scripts/live_forecast.py", "status": "live",
+                 "note": "Runs when the site starts, every 3 hours, every 30 minutes while it rains, and at once when rain starts. Earlier forecasts are checked against each new satellite picture."},
+                {"step": 15, "name": "Alerts when rain starts and when flooding is expected in more villages", "script": "backend/alerts.py", "status": "live"},
             ],
             "limitations": real_data.LIMITATIONS,
             "planned_work": [

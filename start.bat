@@ -26,7 +26,7 @@ echo.
 echo FloodGuard is starting at http://127.0.0.1:8000
 echo The browser opens by itself. Close this window to stop the site.
 echo.
-echo The AI flood forecast updates by itself now and every 3 hours (needs internet).
+echo It watches the rain by itself, and the AI predicts again when rain starts (needs internet).
 echo Without internet the site still opens with the last saved forecast.
 echo.
 rem open the browser as soon as the server answers
