@@ -30,7 +30,7 @@ Learning and Deep Learning Framework*.
 3.12, Node.js and internet), then the browser opens at http://127.0.0.1:8000.
 Keep the black window open; closing it stops the site.
 
-Everything live starts by itself. The first forecast is ready one to two minutes after the start.
+Everything live starts by itself. The first forecast is ready about one to two and a half minutes after the start.
 No API keys are needed. Without internet the site still opens and shows the last saved forecast,
 with the time it was made.
 

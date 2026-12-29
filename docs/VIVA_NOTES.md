@@ -46,7 +46,10 @@ For the whole team, in plain English. The test scores are also on the website's
 7. It saves the answer in `data/live/`. If something is new, it sends alerts (`backend/alerts.py`).
 8. The open website asks the server every 30 seconds and changes by itself. Nobody has to reload it.
 
-{{START_TIMES}}
+Measured on this laptop on 29 December 2026: the site opened after 13 to 17 seconds. The new forecast was
+there after 43 seconds. When the site had not run for days it took 140 seconds, because the missed rain
+pictures had to be loaded first. So start it once on the morning of the viva.
+
 All sources are free and open. No API keys and no passwords are needed. Only the Telegram alerts need a
 key of your own (steps in the [README](../README.md#alerts)).
 
