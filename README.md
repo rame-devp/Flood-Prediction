@@ -248,7 +248,10 @@ Full numbers: `experiments/*/metrics.json`.
 - **Basin.** No basin boundary was available; six towns represent the three
   districts.
 - **Python 3.12** instead of 3.10.
-- **Not done yet:** partial-dependence plots and the VIF check (FR-06).
+- **Overlapping factors (VIF, FR-06):** 8 of the 33 numeric land factors score above 10 (soil shares, slope and
+  ruggedness, NDVI and NDWI, yearly rain). All were kept, because trees and regularised networks are little harmed by
+  overlap. This check and the partial-dependence plots (FR-16) were made for the report; they are not part of the
+  live system.
 
 ## Limitations
 

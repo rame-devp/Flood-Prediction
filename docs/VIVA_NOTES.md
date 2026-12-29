@@ -339,7 +339,7 @@ Each member: prepare two true sentences about your own part, and one thing you c
 | Hybrid, compared with the single models | Done. Best of the nine models on 2019–2023; level with LightGBM alone on 2024–2026 |
 | Severity thresholds and rare classes | Done. Low / Medium / High. Floods are rare, so they count more while the networks learn |
 | Tests on unseen places and years | Done. A whole unseen district is harder: macro-F1 falls from 0.67 to 0.53–0.59 |
-| SHAP and partial dependence | SHAP done. **Partial-dependence plots and the VIF check (FR-06) are not done yet** |
+| SHAP and partial dependence | Done for the severity map. Partial dependence (six land factors) and the VIF check (FR-06) are in the report, Sections 5.3.3 and 3.5.2. The live forecast is explained by groups of inputs instead |
 
 ## Before the viva
 
