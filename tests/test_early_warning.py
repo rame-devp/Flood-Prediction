@@ -123,6 +123,7 @@ def test_site_answers_before_the_first_forecast_and_after(tmp_path, monkeypatch)
 
 def test_a_failed_update_is_reported_and_the_old_forecast_stays(monkeypatch):
     monkeypatch.setattr(forecast, "SCRIPT", forecast.SCRIPT.with_name("no_such_script.py"))
+    monkeypatch.setattr(forecast, "status", {"updating": False, "problem": None})
     assert forecast.run_once() is False
     assert forecast.status["updating"] is False and "failed" in forecast.status["problem"]
 
